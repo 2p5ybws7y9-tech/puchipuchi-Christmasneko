@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>みけねことクリスマスのプチプチ</title>
+<style>
+  :root {
+    --bg-night: #0d1624;
+    --wood-dark: #2c1a12;
+    --wood-mid: #462a1d;
+    --wood-border: #1a0f0a;
+    --cream: #fff7e6;
+    --text-sub: #d7bfa6;
+    --gold: #ffd24d;
+    --exp-cyan: #5ce6f5;
+    --star-pink: #ff85c0;
+    --green-btn: #2f7d4d;
+    --red-btn: #a63434;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg-night);
+    color: var(--cream);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", monospace, sans-serif;
+    font-size: 13px;
+  }
+
+  img, canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  #app {
+    display: flex;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* 左ペイン：メイン盤面（約72%） */
+  #left-pane {
+    flex: 1 1 72%;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #10211c;
+    position: relative;
+  }
+
+  /* 上部HUD（左端64px余白でiPadプレビュー左上のボタンと重なり防止） */
+  #hud-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 64px;
+    background: linear-gradient(180deg, #3c2317 0%, #2a1810 100%);
+    border-bottom: 3px solid var(--wood-border);
+    z-index: 10;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #1d110b;
+    border: 2px solid #5e3b28;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-weight: bold;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .hud-pill img { width: 16px; height: 16px; display: block; }
+  .hud-coin { color: var(--gold); }
+  .hud-exp { color: var(--exp-cyan); }
+  .hud-star { color: var(--star-pink); }
+
+  @keyframes expPopAnim {
+    0% { transform: scale(1); box-shadow: 0 0 0 rgba(92, 230, 245, 0); border-color: #5e3b28; }
+    35% { transform: scale(1.16); box-shadow: 0 0 14px rgba(255, 224, 102, 0.95); border-color: #ffe055; background: #2d3c47; }
+    100% { transform: scale(1); box-shadow: 0 0 0 rgba(92, 230, 245, 0); border-color: #5e3b28; }
+  }
+  .exp-pop { animation: expPopAnim 0.55s ease-out; }
+
+  @keyframes expBarFlashAnim {
+    0% { box-shadow: 0 0 0 rgba(92, 230, 245, 0); border-color: #5e3b28; }
+    30% { box-shadow: 0 0 14px rgba(92, 230, 245, 0.95); border-color: #ffe055; }
+    100% { box-shadow: 0 0 0 rgba(92, 230, 245, 0); border-color: #5e3b28; }
+  }
+  .exp-bar-flash { animation: expBarFlashAnim 0.55s ease-out; }
+
+  .exp-box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 115px;
+    flex: 1 1 115px;
+    max-width: 190px;
+  }
+
+  .exp-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-sub);
+  }
+
+  .exp-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #160d08;
+    border: 2px solid #5e3b28;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .exp-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #2cb9d4, #7df9ff);
+  }
+
+  .hud-rate { font-size: 11px; color: var(--text-sub); }
+  .hud-rate strong { color: var(--cream); }
+
+  #btn-sound-quick {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #2b1a12;
+    border: 2px solid #6e4730;
+    border-radius: 6px;
+    color: var(--cream);
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #btn-sound-quick img { width: 14px; height: 14px; }
+
+  #board-wrap {
+    flex: 1 1 auto;
+    min-height: 200px;
+    position: relative;
+    overflow: hidden;
+    background: #10241d;
+  }
+
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  #fever-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(24, 14, 10, 0.92);
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    padding: 5px 10px;
+    z-index: 8;
+    pointer-events: none;
+  }
+  #fever-wrap.show { display: flex; }
+  #fever-wrap.active { border-color: #ff85c0; box-shadow: 0 0 12px rgba(255, 133, 192, 0.7); }
+
+  .fever-bar-bg {
+    width: 130px;
+    height: 10px;
+    background: #1b100b;
+    border: 2px solid #6b422d;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .fever-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ff70a6, #ffd24d);
+  }
+
+  #toast-area {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 25;
+    pointer-events: none;
+  }
+
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(30, 18, 12, 0.96);
+    border: 2px solid var(--gold);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--cream);
+  }
+  .toast img { width: 18px; height: 18px; }
+
+  /* 右ペイン：雪の積もった木製クリスマス屋台サイドバー（約28%） */
+  #right-pane {
+    flex: 0 0 28%;
+    min-width: 290px;
+    max-width: 420px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--wood-dark);
+    border-left: 4px solid var(--wood-border);
+  }
+
+  .stall-roof {
+    flex: 0 0 auto;
+    height: 18px;
+    background:
+      linear-gradient(180deg, #f4fbff 0%, #dbeeff 45%, transparent 45%),
+      repeating-linear-gradient(90deg, #b82929 0 18px, #f7eedd 18px 36px);
+    border-bottom: 3px solid var(--wood-border);
+  }
+
+  .main-tabs {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    padding: 6px;
+    background: #22130d;
+    border-bottom: 3px solid var(--wood-border);
+  }
+
+  .tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 2px;
+    background: #362016;
+    border: 2px solid #593725;
+    border-radius: 6px;
+    color: var(--text-sub);
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .tab-btn img { width: 16px; height: 16px; }
+  .tab-btn.active { background: #5c3623; border-color: var(--gold); color: var(--cream); }
+
+  #sidebar-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .sub-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .sub-tab-btn {
+    background: #24150e;
+    border: 2px solid #593725;
+    border-radius: 5px;
+    color: var(--text-sub);
+    padding: 5px 2px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .sub-tab-btn.active { background: var(--green-btn); border-color: #7ee3a2; color: #fff; }
+
+  .qty-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 4px 6px;
+    background: #21130d;
+    border: 2px solid #4d2f20;
+    border-radius: 5px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .qty-btns { display: flex; gap: 4px; }
+  .qty-btn {
+    background: #331e14;
+    border: 2px solid #5e3b28;
+    border-radius: 4px;
+    color: var(--text-sub);
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .qty-btn.active { background: var(--gold); border-color: #fff2b2; color: #26150a; }
+
+  .shop-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #382117;
+    border: 2px solid #5a3826;
+    border-radius: 6px;
+    padding: 7px;
+    margin-bottom: 7px;
+  }
+  .shop-card.can-buy { border-color: #d6a43e; background: #42271b; }
+
+  .shop-icon-box {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #20120c;
+    border: 2px solid #5e3b28;
+    border-radius: 5px;
+  }
+  .shop-icon-box img { width: 28px; height: 28px; }
+  .shop-info { flex: 1 1 auto; min-width: 0; }
+  .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 2px; }
+  .shop-name { font-size: 12px; font-weight: bold; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shop-lv { font-size: 10px; color: var(--gold); flex-shrink: 0; }
+  .shop-desc { font-size: 10px; line-height: 1.35; color: var(--text-sub); }
+
+  .buy-btn {
+    flex: 0 0 auto;
+    min-width: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 6px;
+    background: #291810;
+    border: 2px solid #593725;
+    border-radius: 5px;
+    color: #9e8470;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .buy-btn.ready { background: var(--green-btn); border-color: #88ebb0; color: #fff; }
+  .buy-cost { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--gold); }
+  .buy-cost img { width: 12px; height: 12px; }
+
+  .section-box {
+    background: #362016;
+    border: 2px solid #5e3b28;
+    border-radius: 6px;
+    padding: 9px;
+    margin-bottom: 9px;
+  }
+  .section-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--gold);
+    margin-bottom: 6px;
+    border-bottom: 1px solid #5e3b28;
+    padding-bottom: 4px;
+  }
+
+  .pixel-btn {
+    background: #3e2519;
+    border: 2px solid #754b33;
+    border-radius: 5px;
+    color: var(--cream);
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .pixel-btn.primary { background: var(--green-btn); border-color: #88ebb0; color: #fff; }
+  .pixel-btn.danger { background: var(--red-btn); border-color: #ff9c9c; color: #fff; }
+  .pixel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .dex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dex-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 6px 4px;
+    background: #23140e;
+    border: 2px solid #593725;
+    border-radius: 5px;
+    font-size: 10px;
+  }
+  .dex-item.unlocked { border-color: var(--gold); background: #3a2318; }
+  .dex-item.locked img { filter: brightness(0) opacity(0.45); }
+  .dex-item img { width: 28px; height: 28px; }
+
+  .ach-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #24150e;
+    border: 2px solid #4f3121;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+  }
+  .ach-card.done { background: #3d2618; border-color: var(--gold); }
+  .ach-card img { width: 24px; height: 24px; flex-shrink: 0; }
+  .ach-card:not(.done) img { filter: grayscale(1) opacity(0.45); }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .setting-row input[type="range"] { width: 110px; accent-color: var(--gold); }
+
+  /* ツリーオーバーレイ */
+  #tree-overlay {
+    position: absolute;
+    inset: 0;
+    background: #081222;
+    display: none;
+    flex-direction: column;
+    z-index: 30;
+  }
+  #tree-overlay.open { display: flex; }
+
+  #tree-topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px 8px 64px;
+    background: #23140e;
+    border-bottom: 3px solid var(--wood-border);
+  }
+  .tree-controls { display: flex; align-items: center; gap: 6px; }
+  #tree-canvas-wrap { flex: 1 1 auto; min-height: 180px; position: relative; overflow: hidden; }
+  #tree-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #tree-canvas:active { cursor: grabbing; }
+
+  #tree-detail-panel {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #26160f;
+    border-top: 3px solid var(--gold);
+  }
+  #tree-detail-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #tree-detail-icon {
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    background: #170d08;
+    border: 2px solid var(--gold);
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  #tree-detail-name { font-size: 14px; font-weight: bold; color: var(--gold); }
+  #tree-detail-desc { font-size: 12px; color: var(--cream); margin-top: 2px; }
+  #tree-detail-req { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+  /* 確認モーダル */
+  #modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 15, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  #modal-backdrop.open { display: flex; }
+  #modal-box {
+    width: 100%;
+    max-width: 360px;
+    background: #2f1b12;
+    border: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  #modal-title { font-size: 15px; font-weight: bold; color: var(--gold); margin-bottom: 8px; }
+  #modal-msg { font-size: 12px; line-height: 1.5; color: var(--cream); margin-bottom: 14px; }
+  #modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    #left-pane { flex: 1 1 56%; width: 100%; }
+    #right-pane {
+      flex: 0 0 44%;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      border-left: none;
+      border-top: 4px solid var(--wood-border);
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left-pane">
+    <div id="hud-bar">
+      <div class="hud-pill hud-coin" title="所持プチコイン">
+        <img id="ico-hud-coin" alt="">
+        <span id="hud-coins">0</span>
+      </div>
+      <div class="hud-pill hud-exp" id="hud-exp-pill" title="所持けいけんちコイン">
+        <img id="ico-hud-exp" alt="">
+        <span id="hud-exp-coins">0</span>
+      </div>
+      <div class="hud-pill hud-star" id="hud-star-pill" style="display:none;" title="所持星のひかり">
+        <img id="ico-hud-star" alt="">
+        <span id="hud-stars">0</span>
+      </div>
+      <div class="exp-box">
+        <div class="exp-head">
+          <span>EXP</span>
+          <span id="hud-exp-text">0 / 95</span>
+        </div>
+        <div class="exp-bar-bg" id="hud-exp-bar-bg">
+          <div class="exp-bar-fill" id="hud-exp-fill"></div>
+        </div>
+      </div>
+      <div class="hud-rate">秒間ポップ <strong id="hud-pps">0.0</strong></div>
+      <div class="hud-rate">秒間コイン <strong id="hud-cps">0</strong></div>
+      <button id="btn-sound-quick" type="button">
+        <img id="ico-sound" alt="">
+        <span id="txt-sound">ON</span>
+      </button>
+    </div>
+
+    <div id="board-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="toast-area"></div>
+      <div id="fever-wrap">
+        <span id="fever-label" style="font-size:11px; font-weight:bold; color:#ffd24d;">聖夜のプチプチ祭り</span>
+        <div class="fever-bar-bg">
+          <div class="fever-bar-fill" id="fever-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tree-overlay">
+      <div id="tree-topbar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong style="color:var(--gold); font-size:14px;">クリスマスツリー・スキルツリー</strong>
+          <div class="hud-pill hud-exp">
+            <img id="ico-tree-exp" alt="">
+            <span id="tree-top-exp">0</span>
+          </div>
+          <div class="hud-pill hud-star">
+            <img id="ico-tree-star" alt="">
+            <span id="tree-top-star">0</span>
+          </div>
+        </div>
+        <div class="tree-controls">
+          <button class="pixel-btn" id="btn-zoom-out" type="button">-</button>
+          <button class="pixel-btn" id="btn-zoom-reset" type="button">100%</button>
+          <button class="pixel-btn" id="btn-zoom-in" type="button">+</button>
+          <button class="pixel-btn primary" id="btn-close-tree" type="button">盤面にもどる</button>
+        </div>
+      </div>
+      <div id="tree-canvas-wrap">
+        <canvas id="tree-canvas"></canvas>
+      </div>
+      <div id="tree-detail-panel">
+        <div id="tree-detail-left">
+          <img id="tree-detail-icon" alt="">
+          <div>
+            <div id="tree-detail-name">オーナメントを選んでください</div>
+            <div id="tree-detail-desc">ツリー上の光るドットアイコンをクリックすると詳細が表示されます。</div>
+            <div id="tree-detail-req"></div>
+          </div>
+        </div>
+        <button class="pixel-btn primary" id="btn-unlock-node" type="button" disabled>解放する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="right-pane">
+    <div class="stall-roof"></div>
+    <div class="main-tabs">
+      <button class="tab-btn active" data-tab="shop" type="button"><img id="ico-tab-shop" alt=""><span>おみせ</span></button>
+      <button class="tab-btn" data-tab="tree" type="button"><img id="ico-tab-tree" alt=""><span>ツリー</span></button>
+      <button class="tab-btn" data-tab="dex" type="button"><img id="ico-tab-dex" alt=""><span>ずかん</span></button>
+      <button class="tab-btn" data-tab="ach" type="button"><img id="ico-tab-ach" alt=""><span>じっせき</span></button>
+      <button class="tab-btn" data-tab="set" type="button"><img id="ico-tab-set" alt=""><span>せってい</span></button>
+    </div>
+
+    <div id="sidebar-body">
+      <div class="tab-panel active" id="panel-shop">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" data-sub="basic" type="button">基本・て</button>
+          <button class="sub-tab-btn" data-sub="rare" type="button">レアプチ</button>
+          <button class="sub-tab-btn" data-sub="cats" type="button">みけねこ</button>
+          <button class="sub-tab-btn" data-sub="toys" type="button">おどうぐ</button>
+        </div>
+        <div class="qty-row">
+          <span id="shop-summary">盤面プチ: 1 / 500</span>
+          <div class="qty-btns">
+            <button class="qty-btn active" data-qty="1" type="button">x1</button>
+            <button class="qty-btn" data-qty="10" type="button">x10</button>
+            <button class="qty-btn" data-qty="50" type="button">x50</button>
+          </div>
+        </div>
+        <div id="shop-list"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-tree">
+        <div class="section-box">
+          <div class="section-title">クリスマスツリー型スキルツリー</div>
+          <div style="font-size:11px; color:var(--text-sub); line-height:1.5; margin-bottom:10px;">
+            左側の大きなモミの木に飾られた全24個のオーナメントをタップして、強力なスキルや「聖夜のひきつぎ（転生）」を解放できます。
+          </div>
+          <div style="font-size:12px; line-height:1.7; margin-bottom:10px;">
+            所持けいけんちコイン: <strong id="tree-side-exp" style="color:var(--exp-cyan);">0</strong><br>
+            所持星のひかり: <strong id="tree-side-star" style="color:var(--star-pink);">0</strong><br>
+            解放済みスキル: <strong id="tree-side-count" style="color:var(--gold);">0 / 24</strong>
+          </div>
+          <button class="pixel-btn primary" id="btn-open-tree-side" type="button" style="width:100%;">ツリー画面を開く</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-dex">
+        <div class="section-box">
+          <div class="section-title">コレクションボーナス</div>
+          <div id="dex-bonus-text" style="font-size:11px; color:var(--text-sub); line-height:1.5;"></div>
+        </div>
+        <div class="section-box">
+          <div class="section-title">プチプチ（5種）</div>
+          <div class="dex-grid" id="dex-rares"></div>
+        </div>
+        <div class="section-box">
+          <div class="section-title">みけねこ（5種）</div>
+          <div class="dex-grid" id="dex-cats"></div>
+        </div>
+        <div class="section-box">
+          <div class="section-title">おどうぐ（10種）</div>
+          <div class="dex-grid" id="dex-toys"></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-ach">
+        <div class="section-box">
+          <div class="section-title">じっせきボーナス</div>
+          <div id="ach-bonus-text" style="font-size:11px; color:var(--text-sub); line-height:1.5;"></div>
+        </div>
+        <div id="ach-list"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-set">
+        <div class="section-box">
+          <div class="section-title">サウンド・演出せってい</div>
+          <div class="setting-row">
+            <span>BGM（優しい聖夜オルゴール）</span>
+            <button class="pixel-btn" id="btn-toggle-bgm" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>BGM音量</span>
+            <input type="range" id="range-bgm" min="0" max="100" value="45">
+          </div>
+          <div class="setting-row">
+            <span>効果音（プチッ！＆EXP）</span>
+            <button class="pixel-btn" id="btn-toggle-se" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>効果音音量</span>
+            <input type="range" id="range-se" min="0" max="100" value="75">
+          </div>
+          <div class="setting-row">
+            <span>画面ゆれ（マイクロシェイク）</span>
+            <button class="pixel-btn" id="btn-toggle-shake" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>テスト音を鳴らす</span>
+            <div style="display:flex; gap:4px;">
+              <button class="pixel-btn" id="btn-test-pop" type="button">プチッ</button>
+              <button class="pixel-btn" id="btn-test-exp" type="button">キラキラ</button>
+            </div>
+          </div>
+          <div class="setting-row" style="margin-bottom:0;">
+            <span>音声エンジン状態</span>
+            <span id="audio-status-text" style="font-size:11px; color:var(--gold); font-weight:bold;">待機中（タップで起動）</span>
+          </div>
+        </div>
+        <div class="section-box">
+          <div class="section-title">プレイきろく</div>
+          <div id="stats-text" style="font-size:11px; color:var(--text-sub); line-height:1.7;"></div>
+        </div>
+        <div class="section-box">
+          <div class="section-title">セーブデータ管理</div>
+          <div style="display:flex; gap:8px;">
+            <button class="pixel-btn primary" id="btn-manual-save" type="button" style="flex:1;">手動セーブ</button>
+            <button class="pixel-btn danger" id="btn-reset-save" type="button" style="flex:1;">データ初期化</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-backdrop">
+  <div id="modal-box">
+    <div id="modal-title">かくにん</div>
+    <div id="modal-msg"></div>
+    <div id="modal-actions">
+      <button class="pixel-btn" id="modal-cancel" type="button">キャンセル</button>
+      <button class="pixel-btn primary" id="modal-ok" type="button">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     1. 100%自作ドット絵パレット＆スプライト生成
+  ========================================================= */
+  const PAL = {
+    '.': null,
+    'K': '#141218', 'W': '#ffffff', 'S': '#d8f3ff', 'B': '#7fd4ff', 'D': '#3b8ec4',
+    'Y': '#ffe055', 'G': '#f2a922', 'O': '#c96f1d', 'R': '#e03c3c', 'r': '#961e26',
+    'E': '#38a852', 'P': '#ff85a2', 'M': '#ffacc7', 'C': '#d97a36', 'N': '#8a522a',
+    'n': '#543018', 'Q': '#5ce6f5', 'q': '#228fa6', 'V': '#b275ff', 'v': '#6b38b3',
+    'A': '#cfd8e3'
+  };
+
+  function makeSprite(rows) {
+    const h = rows.length;
+    const w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x++) {
+        const col = PAL[row[x]];
+        if (col) {
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    return c;
+  }
+
+  const SPRITES = {
+    bubble: makeSprite([
+      '...KKKKKK...','.KKSSSSSSKK.','.KSWWSSSSBK.','KSWWBSSSSBBK','KSSBBBBBBBBK',
+      'KBBBBBBBBDDK','KBBBBBBBDDDK','.KBBBBBDDDK.','.KKDDDDDDKK.','...KKKKKK...'
+    ]),
+    rare_gold: makeSprite([
+      '...KKKKKK...','.KKYYYYYYKK.','.KYWWYYYYGK.','KYWWGYYYYGGK','KYYGGGGGGGGK',
+      'KGGGGGGGGOOK','KGGGGGGGOOOK','.KGGGGGOOOK.','.KKOOOOOOKK.','...KKKKKK...'
+    ]),
+    rare_star: makeSprite([
+      '.....KK.....','....KYYK....','....KWWK....','.KKKYYYYKKK.','KYYWYYYYYYGK',
+      '.KKYYYYGGKK.','..KYYYGGGK..','..KYYKKGGK..','.KGGK..KGGK.','.KKK....KKK.'
+    ]),
+    rare_rainbow: makeSprite([
+      '...KKKKKK...','.KKRRYYEEKK.','.KRWWYYEEBK.','KRRWWYEEBBBK','KOOYYEEBBVVK',
+      'KYYEEBBVVPPK','KEEBBVVPPPRK','.KBBVVPPPRK.','.KKVVPPPPRK.','...KKKKKK...'
+    ]),
+    rare_gift: makeSprite([
+      '..KKK..KKK..','.KYYK..KYYK.','.KKKKYYKKKK.','KRRRRYYRRRRK','KRWWKYYKRRRK',
+      'KYYYYYYYYYYK','KRRRRYYRRRRK','KRRRRYYRRRRK','KrrrrYYrrrrK','.KKKKKKKKKK.'
+    ]),
+    bubble_flat: makeSprite([
+      '............','............','..KKKKKKKK..','.KDDKSSKDDK.','KDKBBBBBBKDK',
+      'KDKBDDDDDKDK','.KDDKDDKDDK.','..KKKKKKKK..','............','............'
+    ]),
+    bubble_flat_gold: makeSprite([
+      '............','............','..KKKKKKKK..','.KOOKYYKOOK.','KOKGGGGGGKOK',
+      'KOKGOOOOOKOK','.KOOKOOKOOK.','..KKKKKKKK..','............','............'
+    ]),
+    bubble_flat_star: makeSprite([
+      '............','............','..KKKKKKKK..','.KGGKWWKGGK.','KGKYYYYYYKGK',
+      'KGKYGGGGYKGK','.KGGKGGKGGK.','..KKKKKKKK..','............','............'
+    ]),
+    bubble_flat_rainbow: makeSprite([
+      '............','............','..KKKKKKKK..','.KRRKYYKEEK.','KVKBBBBPPKVK',
+      'KPKVVRROOKPK','.KBBKVVKEEK.','..KKKKKKKK..','............','............'
+    ]),
+    bubble_flat_gift: makeSprite([
+      '............','............','..KKKKKKKK..','.KrrKYYKrrK.','KrKRRRRYYKrK',
+      'KrKYYRRRRKrK','.KrrKYYKrrK.','..KKKKKKKK..','............','............'
+    ]),
+    cat_helper: makeSprite([
+      '.KK......KK.','KCCK....KKKK','KCMKKKKKKKMK','KCCWWWWWWKKK','KWWKWWWWKWWK','KWWWMKKMWWWK',
+      '.KWWWWWWWWK.','.KCCWWWWKKK.','.KWWWWWWWWK.','..KKWWWWKK..','..KWK..KWK..','..KK....KK..'
+    ]),
+    cat_santa: makeSprite([
+      '....KKKK....','...KRRRRK...','..KRRRRWWK..','.KWWWWWWWWK.','KCCWWWWWWKKK','KWWKWWWWKWWK',
+      'KWWWMKKMWWWK','.KWWWWWWWWK.','.KRRRRRRRRK.','..KKWWWWKK..','..KWK..KWK..','..KK....KK..'
+    ]),
+    cat_reindeer: makeSprite([
+      'KNK......KNK','.KNK....KNK.','.KCCKKKKKKK.','KCCWWWWWWKKK','KWWKWWWWKWWK','KWWWRRRRWWWK',
+      '.KWWWWWWWWK.','.KCCWWWWKKK.','.KWWWWWWWWK.','..KKWWWWKK..','..KWK..KWK..','..KK....KK..'
+    ]),
+    cat_gift: makeSprite([
+      '...KK..KK...','..KRRKKRRK..','.KCCKKKKKKK.','KCCWWWWWWKKK','KWWKWWWWKWWK','KWWWMKKMWWWK',
+      '.KWWWWWWWWK.','.KYYWWWWYYK.','.KWWWWWWWWK.','..KKWWWWKK..','..KWK..KWK..','..KK....KK..'
+    ]),
+    cat_gold: makeSprite([
+      '.KK......KK.','KYYK....KGGK','KYMKKKKKKGMK','KYYYYYYYYGGK','KYYKYYYYKYYK','KYYYMKKMYYYK',
+      '.KYYYYYYYYK.','.KGGYRRYYGK.','.KYYYYYYYYK.','..KKYYYYKK..','..KYK..KYK..','..KK....KK..'
+    ]),
+    cat_blink: makeSprite([
+      '.KK......KK.','KCCK....KKKK','KCMKKKKKKKMK','KCCWWWWWWKKK','KWKWWWWWKWKK','KWWKWKKWKWWK',
+      '.KWKWWWWKWK.','.KCCWWWWKKK.','.KWWWWWWWWK.','..KKWWWWKK..','..KWK..KWK..','..KK....KK..'
+    ]),
+    toy_yarn: makeSprite([
+      '...KKKKKK...','.KKRREERRKK.','KRREERRRRErK','KERRRREERRrK','KRREERRRRErK','KERRRREERPrK','.KKrrrrrrKK.','...KKKKKK...'
+    ]),
+    toy_roller: makeSprite([
+      '.KKKKKKKKKK.','KYRRWWRRWWYK','KYRWWWRRWWYK','KYWWWRRWWWYK','KYRRWWRRWWYK','.KKKKKKKKKK.'
+    ]),
+    toy_snowman: makeSprite([
+      '...KKKKKK...','...KRRRRK...','..KKKKKKKK..','..KWWWWWWK..','..KWKWWKWK..','..KWWOOOWK..',
+      '..KRRRRRRK..','.KWWWWWWWWK.','.KWWWKWWWWK.','.KWWWWWWWWK.','..KKKKKKKK..'
+    ]),
+    toy_bell: makeSprite([
+      '...KK..KK...','..KRRKKRRK..','...KYYYYK...','..KYWWYYGK..','..KYYYYGGK..',
+      '.KYYYYYGGGK.','.KGGGGGGGGK.','KKKKKKKKKKKK','....KGGK....','....KKKK....'
+    ]),
+    toy_sleigh: makeSprite([
+      '....KKK..........','.KKKRRRK....KNK..','KRRRRRRRKK..KNNK.','KRRWWWWWKKKNNNNNK',
+      '.KYYYYYYYYK.KNNK.','..K..K..K...K..K.','KKKKKKKKKKKK.....'
+    ]),
+    toy_comet: makeSprite([
+      '.......KK...','......KYYK..','....KKWYYYK.','..KKYYWWYYGK','KKQQYYYYGGK.','.KQQQYYGGK..','..KKQQKKK...'
+    ]),
+    toy_wreath: makeSprite([
+      '...KKKKKK...','.KKEERREEKK.','KEEREEEEEREK','KEEK.KK.KEEK','KEEK....KEEK','KEEREEEEEREK','.KKEEEEEEKK.','...KKKKKK...'
+    ]),
+    toy_ginger: makeSprite([
+      '...KKKKKK...','..KNNNNNNK..','..KNWNNWNK..','..KNNRRNNK..','KKNNNNNNNNKK','KNNNWRRWNNNK','KKKNNNNNNKKK','..KNNKKNNK..','..KKK..KKK..'
+    ]),
+    toy_snowdome: makeSprite([
+      '...KKKKKK...','.KKSSSSSSKK.','KSSWSSSSWSSK','KSSSSWSSSSSK','KSWSSSSSSWSK','.KRRRRRRRRK.','KnnnnnnnnnnK','KKKKKKKKKKKK'
+    ]),
+    toy_surprise: makeSprite([
+      '..KKK..KKK..','.KYYK..KYYK.','.KKKKYYKKKK.','KVVVVYYVVVVK','KYYYYYYYYYYK','KVVVVYYVVVVK','KvvvvYYvvvvK','.KKKKKKKKKK.'
+    ]),
+    note: makeSprite([
+      '...KKKK.','...KYYK.','...KYKK.','...KYK..','.KKKYK..','KYYYYK..','.KKKK...'
+    ]),
+    coin: makeSprite([
+      '..KKKKKK..','.KYYYYYYK.','KYWWYYYGGK','KYYGYYGGGK','KYYGYYGGGK','KYYGGGGGGK','.KGGGGGGK.','..KKKKKK..'
+    ]),
+    expCoin: makeSprite([
+      '..KKKKKK..','.KQQQQQQK.','KQWWQQQqqK','KQQWQQqqqK','KQQQWWqqqK','KQQqqqqqqK','.KqqqqqqK.','..KKKKKK..'
+    ]),
+    star: makeSprite([
+      '....KK....','...KYYK...','KKKYYYYKKK','KYYWYYYYGK','.KKYYYYKK.','..KYYGGK..','.KGGKKGGK.','.KK....KK.'
+    ]),
+    paw: makeSprite([
+      '.KK....KK.','KMMK..KMMK','.KK.KK.KK.','...KMMK...','.KKMMMMKK.','KMMMPPMMMK','.KKKKKKKK.'
+    ]),
+    bolt: makeSprite([
+      '....KKKK..','...KYYYK..','..KYYYK...','.KYYYYYYK.','.KKKKYYK..','...KYYK...','..KYYK....','..KKK.....'
+    ]),
+    spark: makeSprite([
+      '....KK....','...KWWK...','..KYYYYK..','KKYWWWWYKK','..KYYYYK..','...KWWK...','....KK....'
+    ]),
+    ribbon: makeSprite([
+      '.KK....KK.','KRRK..KRRK','KRRKKKKRRK','.KKRRRRKK.','..KRRRRK..','.KRRKKRRK.','.KK....KK.'
+    ]),
+    sock: makeSprite([
+      '...KKKK...','..KWWWWK..','..KRRRRK..','..KRRRRK..','.KRRRRRK..','KRRRRRRK..','KrrrrrrK..','.KKKKKK...'
+    ]),
+    holly: makeSprite([
+      '..KK..KK..','.KEEKKEEK.','KEEEKKRRK.','.KKKRRRRK.','.KRRKKEEK.','..KK.KEEK.','......KK..'
+    ]),
+    tabShop: makeSprite([
+      'KKKKKKKKKK','KRWRWRWRWK','KKKKKKKKKK','KnnnnnnnnK','KnYYnnYYnK','KnnnnnnnnK','KKKKKKKKKK'
+    ]),
+    tabTree: makeSprite([
+      '....KK....','...KYYK...','..KEEEEK..','.KEEREEEK.','KEEEEEYEEK','KKKKKKKKKK','...KNNK...'
+    ]),
+    tabDex: makeSprite([
+      '.KKKKKKKK.','KRRRRRRRRK','KRWWRRRRRK','KRWWRRRRRK','KRRRRRRRRK','KrrrrrrrrK','.KKKKKKKK.'
+    ]),
+    tabAch: makeSprite([
+      'KKKKKKKKKK','KYYYYYYYYK','.KYYWWYYK.','..KYYYYK..','...KGGK...','..KGGGGK..','.KKKKKKKK.'
+    ]),
+    tabSet: makeSprite([
+      '...KKKK...','.KKAAAAKK.','.KAAKKAAK.','KAAK..KAAK','.KAAKKAAK.','.KKAAAAKK.','...KKKK...'
+    ]),
+    soundOn: makeSprite([
+      '....KK..K.','...KWWK..K','KKKWWWK.K.','KWWWWWK..K','KKKWWWK.K.','...KWWK..K','....KK..K.'
+    ]),
+    soundOff: makeSprite([
+      '....KK....','...KWWK.KR','KKKWWWK.RK','KWWWWWK.KR','KKKWWWK.RK','...KWWK...','....KK....'
+    ])
+  };
+
+  const ICON_URLS = {};
+  function getIconUrl(key) {
+    if (!ICON_URLS[key]) {
+      const sp = SPRITES[key] || SPRITES.bubble;
+      ICON_URLS[key] = sp.toDataURL();
+    }
+    return ICON_URLS[key];
+  }
+
+  /* =========================================================
+     2. マスターデータ（500個上限・30分黄金バランス）
+  ========================================================= */
+  const MAX_BOARD_BUBBLES = 500;
+
+  const BASIC_DEFS = [
+    { id: 'count',   name: 'プチの個数追加',   baseCost: 6,   scale: 1.12, max: 499, icon: 'bubble', desc: '通常プチをランダム位置に+1個追加（盤面合計最大500個）。' },
+    { id: 'value',   name: 'プチのかちUP',     baseCost: 12,  scale: 1.36, max: 999, icon: 'coin',   desc: '通常プチ1個の基本コインが+1ずつ増加。' },
+    { id: 'respawn', name: '復活スピードUP',   baseCost: 28,  scale: 1.48, max: 40,  icon: 'bolt',   desc: '初期1.00秒の復活時間をサクサク短縮（最短0.20秒）。' },
+    { id: 'rare',    name: 'レアプチ出現率UP', baseCost: 110, scale: 1.65, max: 25,  icon: 'spark',  desc: '初期0%。購入ごとに通常プチのレア化率+0.8%。' }
+  ];
+
+  const RARE_SHOP_DEFS = [
+    { id: 'gold',    name: '金プチを追加',         baseCost: 320,    scale: 1.42, max: 40, sprite: 'rare_gold',    desc: '常駐する金プチ（半径13px・コインx5・EXPx3）を+1個。' },
+    { id: 'star',    name: '星プチを追加',         baseCost: 2200,   scale: 1.46, max: 30, sprite: 'rare_star',    desc: '常駐する星プチ（半径16px・コインx12・EXPx5）を+1個。' },
+    { id: 'rainbow', name: '虹プチを追加',         baseCost: 14000,  scale: 1.50, max: 20, sprite: 'rare_rainbow', desc: '常駐する虹プチ（半径19px・コインx30・EXPx9）を+1個。' },
+    { id: 'gift',    name: 'プレゼントプチを追加', baseCost: 90000,  scale: 1.54, max: 15, sprite: 'rare_gift',    desc: '特大プレゼントプチ（半径23px・コインx70・EXPx15・連鎖）を+1個。' }
+  ];
+
+  const CAT_DEFS = [
+    { id: 'helper',   name: 'おてつだいみけ',     baseCost: 85,     scale: 1.33, speed: 90,  rest: 0.35, mult: 1.0,  expMult: 1.1,  sprite: 'cat_helper',   desc: '盤面をキビキビ歩いてプチを弾く可愛い三毛猫。' },
+    { id: 'santa',    name: 'サンタみけ',         baseCost: 750,    scale: 1.36, speed: 110, rest: 0.32, mult: 1.35, expMult: 1.2,  sprite: 'cat_santa',    desc: 'サンタ帽の三毛猫。弾いたコイン+35%＆EXP+20%。' },
+    { id: 'reindeer', name: 'トナカイみけ',       baseCost: 5200,   scale: 1.38, speed: 140, rest: 0.28, mult: 1.6,  expMult: 1.35, sprite: 'cat_reindeer', desc: '軽快に走り回り、たまに近くのプチも1個巻き込む。' },
+    { id: 'gift',     name: 'プレゼントみけ',     baseCost: 34000,  scale: 1.40, speed: 155, rest: 0.28, mult: 2.5,  expMult: 1.5,  sprite: 'cat_gift',     desc: 'リボン付きの三毛猫。弾いたプチのコインx2.5＆EXP+50%。' },
+    { id: 'gold',     name: 'おうごんまねきみけ', baseCost: 220000, scale: 1.42, speed: 175, rest: 0.25, mult: 5.0,  expMult: 2.2,  sprite: 'cat_gold',     desc: '金色に輝く招き三毛。コインx5.0＆EXPx2.2！' }
+  ];
+
+  const TOY_DEFS = [
+    { id: 'yarn',     name: 'ころころ毛糸玉',             baseCost: 200,       scale: 1.38, mult: 1.0, expMult: 1.15, sprite: 'toy_yarn',     desc: '赤い毛糸の軌跡を引きながら回転＆壁反射で加速ピンボール！' },
+    { id: 'roller',   name: 'キャンディケイン・ローラー', baseCost: 1400,      scale: 1.40, mult: 1.4, expMult: 1.25, sprite: 'toy_roller',   desc: '巨大な赤白しましまローラーが縦横に転がり一網打尽！' },
+    { id: 'snowman',  name: 'ゆきだるまスタンプ',         baseCost: 7500,      scale: 1.41, mult: 1.8, expMult: 1.35, sprite: 'toy_snowman',  desc: '上空から急降下ドスン！雪の衝撃波で周囲を一斉押し弾き！' },
+    { id: 'bell',     name: 'ジングルベル',               baseCost: 38000,     scale: 1.42, mult: 2.4, expMult: 1.5,  sprite: 'toy_bell',     desc: '揺れる黄金ベルが3重の音波リング＆音符を広げて連鎖弾き！' },
+    { id: 'sleigh',   name: 'サンタのそり',               baseCost: 180000,    scale: 1.43, mult: 3.2, expMult: 1.7,  sprite: 'toy_sleigh',   desc: 'トナカイ編隊が上空飛行しプレゼント箱を爆撃投下！' },
+    { id: 'comet',    name: 'ながれぼし',                 baseCost: 850000,    scale: 1.44, mult: 4.5, expMult: 3.2,  sprite: 'toy_comet',    desc: '斜め閃光スラッシュ＆星屑シャワーでEXPもどっさり獲得！' },
+    { id: 'wreath',   name: 'クリスマスリース',           baseCost: 4000000,   scale: 1.45, mult: 6.0, expMult: 2.0,  sprite: 'toy_wreath',   desc: '高速回転リースが∞の字軌道で葉と赤い実を撒き連続弾き！' },
+    { id: 'ginger',   name: 'ジンジャーブレッドマン',     baseCost: 18000000,  scale: 1.46, mult: 8.0, expMult: 2.3,  sprite: 'toy_ginger',   desc: '残像を引きながらプチからプチへ超高速ジグザグ連続体当たり！' },
+    { id: 'snowdome', name: 'スノードームの吹雪',         baseCost: 85000000,  scale: 1.47, mult: 11,  expMult: 2.6,  sprite: 'toy_snowdome', desc: 'ガラスドーム出現後、巨大な回転ブリザード渦で連続弾き！' },
+    { id: 'surprise', name: 'びっくりプレゼント箱',       baseCost: 380000000, scale: 1.48, mult: 15,  expMult: 3.0,  sprite: 'toy_surprise', desc: 'ブルブル溜め→大爆発！反射するミニ弾幕が四方八方へ！' }
+  ];
+
+  const BUBBLE_SPECS = {
+    normal:  { radius: 10, coinMult: 1,  expMult: 1,  sprite: 'bubble',       flat: 'bubble_flat',         name: '通常プチ' },
+    gold:    { radius: 13, coinMult: 5,  expMult: 3,  sprite: 'rare_gold',    flat: 'bubble_flat_gold',    name: '金プチ' },
+    star:    { radius: 16, coinMult: 12, expMult: 5,  sprite: 'rare_star',    flat: 'bubble_flat_star',    name: '星プチ' },
+    rainbow: { radius: 19, coinMult: 30, expMult: 9,  sprite: 'rare_rainbow', flat: 'bubble_flat_rainbow', name: '虹プチ' },
+    gift:    { radius: 23, coinMult: 70, expMult: 15, sprite: 'rare_gift',    flat: 'bubble_flat_gift',    name: 'プレゼントプチ' }
+  };
+
+  // 500個60fps維持用オフスクリーン・プリレンダリング
+  const PRE_BUBBLE = {};
+  const PRE_FLAT = {};
+  Object.keys(BUBBLE_SPECS).forEach(k => {
+    const sp = BUBBLE_SPECS[k];
+    const d = sp.radius * 2;
+    const c1 = document.createElement('canvas');
+    c1.width = d; c1.height = d;
+    const ctx1 = c1.getContext('2d');
+    ctx1.imageSmoothingEnabled = false;
+    ctx1.drawImage(SPRITES[sp.sprite], 0, 0, d, d);
+    PRE_BUBBLE[k] = c1;
+
+    const fh = Math.max(12, Math.floor(d * 0.82));
+    const c2 = document.createElement('canvas');
+    c2.width = d; c2.height = fh;
+    const ctx2 = c2.getContext('2d');
+    ctx2.imageSmoothingEnabled = false;
+    ctx2.drawImage(SPRITES[sp.flat], 0, 0, d, fh);
+    PRE_FLAT[k] = c2;
+  });
+
+  // 全24ノードのクリスマスツリー型スキルツリー
+  const TREE_NODES = [
+    { id: 't_root',    name: '聖夜のプチプチはじめ',   cost: 1, req: [],                       x: 0.50, y: 0.89, icon: 'bubble',       desc: '【序盤】全ての獲得プチコイン×1.3＆EXP獲得+15%！' },
+    { id: 't_toyFreq', name: 'おどうぐ発動頻度UP',     cost: 1, req: ['t_root'],               x: 0.34, y: 0.80, icon: 'toy_yarn',     desc: '【序盤】おどうぐの移動速度と発動テンポが1.35倍になる！' },
+    { id: 't_ripple1', name: '連鎖波紋解放',           cost: 2, req: ['t_toyFreq'],            x: 0.22, y: 0.71, icon: 'bubble',       desc: '【中盤】弾いた時に周囲へ連鎖波紋が広がり近くのプチも弾く！' },
+    { id: 't_toyBig',  name: 'おどうぐサイズ拡大',     cost: 2, req: ['t_toyFreq'],            x: 0.34, y: 0.62, icon: 'toy_roller',   desc: '【中盤】おどうぐのサイズ＆弾き範囲1.4倍、獲得コイン×2.2！' },
+    { id: 't_synergy', name: 'なかまとおどうぐの絆',   cost: 3, req: ['t_ripple1','t_toyBig'], x: 0.24, y: 0.50, icon: 'ribbon',       desc: '【中盤】みけねこ＆おどうぐの保有合計×6%の乗算コインボーナス！' },
+    { id: 't_toy2x',   name: 'おどうぐ出現数2倍',      cost: 4, req: ['t_synergy'],            x: 0.29, y: 0.37, icon: 'toy_sleigh',   desc: '【後半】盤面に出現するおどうぐの数が2倍＆大カオス化！' },
+    { id: 't_burst',   name: '聖夜の連鎖バースト',     cost: 4, req: ['t_toy2x'],              x: 0.37, y: 0.26, icon: 'toy_surprise', desc: '【後半】12回弾くごとに広範囲へ連鎖バースト＆コイン×2.0！' },
+    { id: 't_exp1',    name: 'EXP獲得×1.35',           cost: 1, req: ['t_root'],               x: 0.50, y: 0.77, icon: 'expCoin',      desc: '【序盤】全ての獲得EXPが×1.35になりけいけんちコインが貯まりやすい！' },
+    { id: 't_rare1',   name: 'きらめくレア×1.5',       cost: 1, req: ['t_exp1'],               x: 0.50, y: 0.65, icon: 'rare_gold',    desc: '【序盤】レアプチの報酬が×1.5＆レア出現率+1.5%！' },
+    { id: 't_rareMid', name: 'レアプチ価値×2.5',       cost: 2, req: ['t_rare1'],              x: 0.43, y: 0.53, icon: 'rare_star',    desc: '【中盤】全レアプチの報酬がさらに×2.5＆レア出現率+2%！' },
+    { id: 't_fever',   name: '聖夜のプチプチ祭り',     cost: 3, req: ['t_rare1'],              x: 0.57, y: 0.53, icon: 'toy_bell',     desc: '【後半】フィーバー解放！発動中はコイン×5＆EXP×3＆復活超加速！' },
+    { id: 't_coin4',   name: '聖夜の大豊作×4',         cost: 3, req: ['t_rareMid','t_fever'],  x: 0.50, y: 0.41, icon: 'coin',         desc: '【後半】全ての獲得プチコインが一気に×4.0になる！' },
+    { id: 't_rareMax', name: '聖夜の特大レア×4',       cost: 4, req: ['t_coin4'],              x: 0.44, y: 0.31, icon: 'rare_rainbow', desc: '【後半】全レアプチの報酬がさらに×4.0！特大レアが大爆発！' },
+    { id: 't_coin8',   name: '奇跡のクリスマス×8',     cost: 5, req: ['t_coin4'],              x: 0.56, y: 0.31, icon: 'spark',        desc: '【後半】全ての獲得プチコインがさらに×8.0！怒涛のインフレへ！' },
+    { id: 't_fast1',   name: 'サクサク復活×1.2',       cost: 1, req: ['t_root'],               x: 0.66, y: 0.80, icon: 'bolt',         desc: '【序盤】プチプチの復活速度が1.2倍になる。' },
+    { id: 't_catSpd',  name: 'みけねこ駆けっこUP',     cost: 1, req: ['t_fast1'],              x: 0.78, y: 0.71, icon: 'cat_helper',   desc: '【序盤】全みけねこの移動速度1.4倍＆休憩時間短縮！' },
+    { id: 't_catAoE',  name: '肉球スタンプ範囲弾き',   cost: 2, req: ['t_fast1'],              x: 0.66, y: 0.62, icon: 'paw',          desc: '【中盤】みけねこが弾いた時に周囲のプチもまとめて範囲弾き！' },
+    { id: 't_fast2',   name: 'プチ復活さらに1.5倍',    cost: 3, req: ['t_catSpd','t_catAoE'],  x: 0.76, y: 0.50, icon: 'bolt',         desc: '【中盤】プチプチの復活速度がさらに1.5倍＆連鎖コイン×1.8！' },
+    { id: 't_catCoin', name: 'みけねこ大活躍×3',       cost: 3, req: ['t_fast2'],              x: 0.71, y: 0.37, icon: 'cat_gold',     desc: '【後半】みけねこが弾いた時の獲得コインが×3.0になる！' },
+    { id: 't_exp2',    name: 'けいけんちの恵み×2',     cost: 4, req: ['t_catCoin'],            x: 0.63, y: 0.26, icon: 'expCoin',      desc: '【後半】全ての獲得EXPがさらに×2.0＆フィーバー増加速度1.5倍！' },
+    { id: 't_prestige', name: '聖夜のひきつぎ（転生）', cost: 5, req: ['t_burst','t_rareMax','t_coin8','t_exp2'], x: 0.50, y: 0.16, icon: 'star', desc: '盤面・ショップ・通常スキルをリセットして「星のひかり」を獲得し2周目へ！', isPrestige: true },
+    { id: 's_coin',    name: '永久星のコイン×4',       cost: 1, req: [], x: 0.28, y: 0.06, icon: 'star',      desc: '【星のひかり専用】全ての獲得コインが永続で×4.0になる！', isStarSkill: true },
+    { id: 's_inherit', name: '開幕プチ＆ねこ引き継ぎ', cost: 1, req: [], x: 0.50, y: 0.05, icon: 'cat_santa', desc: '【星のひかり専用】転生後も通常プチ+40個＆おてつだいみけ4匹で開始！', isStarSkill: true },
+    { id: 's_chaos',   name: '上位おどうぐ超カオス',   cost: 2, req: [], x: 0.72, y: 0.06, icon: 'toy_comet', desc: '【星のひかり専用】おどうぐ速度1.5倍＆コイン×3.0＆EXP×2.5！', isStarSkill: true }
+  ];
+
+  // じっせき（24個）
+  const ACH_DEFS = [
+    { id: 'a_p1',      name: 'はじめの一歩',         desc: '初めてプチを弾く',               check: s => s.stats.totalPops >= 1,         bonus: { coin: 0.03, exp: 0.00 }, icon: 'bubble' },
+    { id: 'a_p30',     name: 'プチプチ入門',         desc: '累計30回弾く',                   check: s => s.stats.totalPops >= 30,        bonus: { coin: 0.00, exp: 0.03 }, icon: 'bubble' },
+    { id: 'a_p300',    name: 'プチプチ名人',         desc: '累計300回弾く',                  check: s => s.stats.totalPops >= 300,       bonus: { coin: 0.03, exp: 0.00 }, icon: 'bubble' },
+    { id: 'a_p2500',   name: 'プチプチ達人',         desc: '累計2,500回弾く',                check: s => s.stats.totalPops >= 2500,      bonus: { coin: 0.00, exp: 0.03 }, icon: 'spark' },
+    { id: 'a_p20000',  name: '聖夜のプチマスター',   desc: '累計20,000回弾く',               check: s => s.stats.totalPops >= 20000,     bonus: { coin: 0.05, exp: 0.03 }, icon: 'star' },
+    { id: 'a_c100',    name: 'おこづかい',           desc: '累計100コイン獲得',              check: s => s.stats.totalCoins >= 100,      bonus: { coin: 0.03, exp: 0.00 }, icon: 'coin' },
+    { id: 'a_c10k',    name: 'クリスマス貯金',       desc: '累計10,000コイン獲得',           check: s => s.stats.totalCoins >= 10000,    bonus: { coin: 0.00, exp: 0.03 }, icon: 'coin' },
+    { id: 'a_c1m',     name: '聖夜の大富豪',         desc: '累計100万コイン獲得',            check: s => s.stats.totalCoins >= 1000000,  bonus: { coin: 0.05, exp: 0.00 }, icon: 'coin' },
+    { id: 'a_c1b',     name: '伝説のサンタ資産家',   desc: '累計10億コイン獲得',             check: s => s.stats.totalCoins >= 1e9,      bonus: { coin: 0.08, exp: 0.05 }, icon: 'star' },
+    { id: 'a_b20',     name: 'にぎやか盤面',         desc: '盤面プチを20個以上にする',       check: s => totalBoardBubbles(s) >= 20,     bonus: { coin: 0.03, exp: 0.00 }, icon: 'bubble' },
+    { id: 'a_b150',    name: 'プチプチの海',         desc: '盤面プチを150個以上にする',      check: s => totalBoardBubbles(s) >= 150,    bonus: { coin: 0.00, exp: 0.03 }, icon: 'bubble' },
+    { id: 'a_b500',    name: '満員御礼500プチ！',    desc: '盤面プチを最大500個にする',      check: s => totalBoardBubbles(s) >= 500,    bonus: { coin: 0.08, exp: 0.06 }, icon: 'spark' },
+    { id: 'a_rshop1',  name: 'はじめてのレア購入',   desc: 'ショップでレアプチを1個購入',    check: s => totalRareShop(s) >= 1,          bonus: { coin: 0.04, exp: 0.00 }, icon: 'rare_gold' },
+    { id: 'a_rshop15', name: 'レアプチ御殿',         desc: 'ショップでレアプチを15個購入',   check: s => totalRareShop(s) >= 15,         bonus: { coin: 0.05, exp: 0.04 }, icon: 'rare_gift' },
+    { id: 'a_cat1',    name: '最初のおてつだい',     desc: 'みけねこを1匹雇う',              check: s => totalCats(s) >= 1,              bonus: { coin: 0.03, exp: 0.00 }, icon: 'cat_helper' },
+    { id: 'a_cat12',   name: 'みけねこカフェ',       desc: 'みけねこを合計12匹雇う',         check: s => totalCats(s) >= 12,             bonus: { coin: 0.00, exp: 0.03 }, icon: 'cat_santa' },
+    { id: 'a_catAll',  name: 'みけねこ大集合',       desc: '全5種のみけねこを揃える',        check: s => CAT_DEFS.every(c => s.cats[c.id] > 0), bonus: { coin: 0.05, exp: 0.05 }, icon: 'cat_gold' },
+    { id: 'a_toy1',    name: 'おもちゃ解禁',         desc: 'おどうぐを1個購入',              check: s => totalToys(s) >= 1,              bonus: { coin: 0.03, exp: 0.00 }, icon: 'toy_yarn' },
+    { id: 'a_toy5',    name: 'おもちゃ箱いっぱい',   desc: 'おどうぐを5種類以上揃える',      check: s => TOY_DEFS.filter(t => s.toys[t.id] > 0).length >= 5, bonus: { coin: 0.00, exp: 0.04 }, icon: 'toy_sleigh' },
+    { id: 'a_toyAll',  name: 'おもちゃ工場マスター', desc: '全10種のおどうぐを揃える',       check: s => TOY_DEFS.every(t => s.toys[t.id] > 0), bonus: { coin: 0.08, exp: 0.05 }, icon: 'toy_surprise' },
+    { id: 'a_rare1',   name: 'きらめく発見',         desc: 'レアプチを初めて弾く',           check: s => RARE_SHOP_DEFS.some(r => s.dex.rares[r.id]), bonus: { coin: 0.03, exp: 0.00 }, icon: 'rare_gold' },
+    { id: 'a_rareAll', name: 'レアプチコレクター',   desc: '全4種のレアプチを発見',          check: s => RARE_SHOP_DEFS.every(r => s.dex.rares[r.id]), bonus: { coin: 0.06, exp: 0.04 }, icon: 'rare_rainbow' },
+    { id: 'a_pps30',   name: 'カオスのはじまり',     desc: '秒間ポップ30を達成',             check: s => s.stats.maxPps >= 30,           bonus: { coin: 0.03, exp: 0.00 }, icon: 'bolt' },
+    { id: 'a_prestige',name: '聖夜のひきつぎ',       desc: '転生を1回以上行う',              check: s => s.prestiges >= 1,               bonus: { coin: 0.10, exp: 0.08 }, icon: 'star' }
+  ];
+
+  /* =========================================================
+     3. 状態管理・セーブ・倍率計算
+  ========================================================= */
+  const SAVE_KEY = 'mikeneko_xmas_puchi_final_v12';
+
+  function createDefaultState() {
+    const basic = {}; BASIC_DEFS.forEach(d => { basic[d.id] = 0; });
+    const rareShop = {}; RARE_SHOP_DEFS.forEach(d => { rareShop[d.id] = 0; });
+    const cats = {}; CAT_DEFS.forEach(d => { cats[d.id] = 0; });
+    const toys = {}; TOY_DEFS.forEach(d => { toys[d.id] = 0; });
+    return {
+      coins: 0, exp: 0, expNeed: 95, expCoins: 0, expLevel: 0,
+      stars: 0, prestiges: 0,
+      basic, rareShop, cats, toys,
+      tree: {},
+      dex: { rares: { normal: true }, cats: {}, toys: {} },
+      ach: {},
+      stats: { totalPops: 0, totalCoins: 0, maxPps: 0 },
+      feverCharge: 0, feverActive: 0,
+      settings: { bgmOn: true, bgmVol: 45, seOn: true, seVol: 75, shakeOn: true }
+    };
+  }
+
+  let state = createDefaultState();
+
+  function totalRareShop(s) { return Object.values(s.rareShop || {}).reduce((a, b) => a + b, 0); }
+  function totalBoardBubbles(s) { return Math.min(MAX_BOARD_BUBBLES, 1 + (s.basic.count || 0) + totalRareShop(s)); }
+  function totalCats(s) { return Object.values(s.cats || {}).reduce((a, b) => a + b, 0); }
+  function totalToys(s) { return Object.values(s.toys || {}).reduce((a, b) => a + b, 0); }
+  function hasTree(id) { return !!state.tree[id]; }
+
+  function saveGame() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      const def = createDefaultState();
+      state = Object.assign(def, p);
+      state.basic = Object.assign(def.basic, p.basic || {});
+      state.rareShop = Object.assign(def.rareShop, p.rareShop || {});
+      state.cats = Object.assign(def.cats, p.cats || {});
+      state.toys = Object.assign(def.toys, p.toys || {});
+      state.tree = p.tree || {};
+      state.dex = Object.assign(def.dex, p.dex || {});
+      state.dex.rares = Object.assign({ normal: true }, state.dex.rares || {});
+      state.dex.cats = state.dex.cats || {};
+      state.dex.toys = state.dex.toys || {};
+      state.ach = p.ach || {};
+      state.stats = Object.assign(def.stats, p.stats || {});
+      state.settings = Object.assign(def.settings, p.settings || {});
+    } catch (e) {}
+  }
+
+  function fmt(n) {
+    if (!isFinite(n)) return '0';
+    if (n < 1000) return Math.floor(n).toLocaleString('ja-JP');
+    const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    let u = 0, v = n;
+    while (v >= 1000 && u < units.length - 1) { v /= 1000; u++; }
+    return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + units[u];
+  }
+
+  function getItemCost(base, scale, lv, qty) {
+    let sum = 0;
+    for (let i = 0; i < qty; i++) sum += Math.floor(base * Math.pow(scale, lv + i));
+    return sum;
+  }
+
+  function getAchBonus() {
+    let coin = 0, exp = 0, count = 0;
+    ACH_DEFS.forEach(a => {
+      if (state.ach[a.id]) { count++; coin += a.bonus.coin; exp += a.bonus.exp; }
+    });
+    return { coin, exp, count, max: ACH_DEFS.length };
+  }
+
+  function getDexBonus() {
+    const rKeys = ['normal', 'gold', 'star', 'rainbow', 'gift'];
+    const rCount = rKeys.filter(k => state.dex.rares[k]).length;
+    const cCount = CAT_DEFS.filter(c => state.dex.cats[c.id]).length;
+    const tCount = TOY_DEFS.filter(t => state.dex.toys[t.id]).length;
+    const comp = (rCount >= 5 ? 0.15 : 0) + (cCount >= 5 ? 0.15 : 0) + (tCount >= 10 ? 0.20 : 0);
+    const total = rCount + cCount + tCount;
+    return { coin: total * 0.015 + comp, exp: total * 0.01 + comp * 0.5, total, max: 20, rCount, cCount, tCount };
+  }
+
+  function getGlobalCoinMult() {
+    let m = 1 + state.basic.value;
+    if (hasTree('t_root')) m *= 1.3;
+    if (hasTree('t_synergy')) m *= (1 + (totalCats(state) + totalToys(state)) * 0.06);
+    if (hasTree('t_coin4')) m *= 4.0;
+    if (hasTree('t_coin8')) m *= 8.0;
+    if (hasTree('t_burst')) m *= 2.0;
+    if (hasTree('s_coin')) m *= 4.0;
+    if (hasTree('s_chaos')) m *= 3.0;
+    m *= (1 + getAchBonus().coin + getDexBonus().coin);
+    if (state.feverActive > 0) m *= 5.0;
+    return m;
+  }
+
+  function getGlobalExpMult() {
+    let m = 1;
+    if (hasTree('t_root')) m *= 1.15;
+    if (hasTree('t_exp1')) m *= 1.35;
+    if (hasTree('t_exp2')) m *= 2.0;
+    if (hasTree('s_chaos')) m *= 2.5;
+    m *= (1 + getAchBonus().exp + getDexBonus().exp);
+    if (state.feverActive > 0) m *= 3.0;
+    return m;
+  }
+
+  function getRespawnTime() {
+    let t = 1.00 * Math.pow(0.955, state.basic.respawn);
+    if (hasTree('t_fast1')) t /= 1.2;
+    if (hasTree('t_fast2')) t /= 1.5;
+    if (state.feverActive > 0) t /= 2.8;
+    return Math.max(0.20, t);
+  }
+
+  function getRareChance() {
+    if (state.basic.rare <= 0) return 0;
+    let c = state.basic.rare * 0.008;
+    if (hasTree('t_rare1')) c += 0.015;
+    if (hasTree('t_rareMid')) c += 0.02;
+    return Math.min(0.42, c);
+  }
+
+  /* =========================================================
+     4. Web Audio API（iPad/iOS完全対応・一定ピッチ「プチッ！」・EXPオルゴールSE・優しい聖夜ワルツBGM）
+  ========================================================= */
+  let audioCtx = null;
+  let noiseBuf = null;
+  let masterGain = null;
+  let bgmGain = null;
+  let seGain = null;
+  let bgmLpf = null;
+  let audioUnlocked = false;
+  let bgmSchedulerTimer = null;
+  let nextBgmTime = 0;
+  let bgmStep = 0;
+  let lastPopSoundTime = 0;
+
+  function updateAudioGains() {
+    try {
+      if (!audioCtx || !bgmGain || !seGain) return;
+      const now = audioCtx.currentTime;
+      const bVol = state.settings.bgmOn ? Math.max(0.0001, (state.settings.bgmVol / 100) * 0.42) : 0.0001;
+      const sVol = state.settings.seOn ? Math.max(0.0001, (state.settings.seVol / 100) * 0.95) : 0.0001;
+      bgmGain.gain.setTargetAtTime(bVol, now, 0.03);
+      seGain.gain.setTargetAtTime(sVol, now, 0.02);
+    } catch (e) {}
+  }
+
+  function updateAudioStatusText() {
+    const el = document.getElementById('audio-status-text');
+    if (!el) return;
+    if (!audioCtx) {
+      el.textContent = '待機中（タップで起動）';
+      el.style.color = '#d7bfa6';
+    } else if (audioCtx.state === 'running') {
+      el.textContent = '動作中 (running)';
+      el.style.color = '#7ee3a2';
+    } else {
+      el.textContent = '一時停止 (' + audioCtx.state + ')';
+      el.style.color = '#ffd24d';
+    }
+  }
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+
+        const len = Math.floor(audioCtx.sampleRate * 0.04);
+        noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+        }
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.12;
+
+        bgmGain = audioCtx.createGain();
+        seGain = audioCtx.createGain();
+
+        bgmLpf = audioCtx.createBiquadFilter();
+        bgmLpf.type = 'lowpass';
+        bgmLpf.frequency.value = 1800;
+        bgmLpf.Q.value = 0.5;
+
+        bgmLpf.connect(bgmGain);
+        bgmGain.connect(masterGain);
+        seGain.connect(masterGain);
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+
+        updateAudioGains();
+        startBgmScheduler();
+      }
+
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+        const p = audioCtx.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { updateAudioStatusText(); }).catch(() => {});
+        }
+      }
+
+      if (!audioUnlocked && audioCtx) {
+        audioUnlocked = true;
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const silentSrc = audioCtx.createBufferSource();
+        silentSrc.buffer = silentBuf;
+        silentSrc.connect(audioCtx.destination);
+        silentSrc.start(0);
+        nextBgmTime = audioCtx.currentTime + 0.06;
+      }
+      updateAudioStatusText();
+    } catch (e) {}
+  }
+
+  function ensureAudio() {
+    unlockAudio();
+  }
+
+  ['touchstart', 'pointerdown', 'mousedown', 'click'].forEach(evName => {
+    window.addEventListener(evName, unlockAudio, { capture: true, passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && audioCtx && audioCtx.state !== 'running') {
+      try { audioCtx.resume().then(updateAudioStatusText).catch(() => {}); } catch (e) {}
+    }
+  });
+
+  function playPopSound(isPlayer) {
+    try {
+      if (!state.settings.seOn || !audioCtx || !seGain) return;
+      if (audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+        return;
+      }
+      const nowMs = performance.now();
+      if (nowMs - lastPopSoundTime < 30) return;
+      lastPopSoundTime = nowMs;
+
+      const now = audioCtx.currentTime;
+      const baseGain = isPlayer ? 0.45 : 0.22;
+
+      // 空気袋の破裂アタック（短いバンドパス済みホワイトノイズ約18ms・完全一定音程）
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1650, now);
+      filter.Q.setValueAtTime(2.2, now);
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(Math.max(0.0001, baseGain * 0.95), now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(seGain);
+      src.start(now);
+      src.stop(now + 0.022);
+
+      // 固定ピッチの短いサイン波ドロップ（460Hz→160Hz、約42ms）
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(460, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.042);
+      const og = audioCtx.createGain();
+      og.gain.setValueAtTime(Math.max(0.0001, baseGain * 0.85), now);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.044);
+      osc.connect(og);
+      og.connect(seGain);
+      osc.start(now);
+      osc.stop(now + 0.048);
+    } catch (e) {}
+  }
+
+  function playExpLevelUpSound() {
+    try {
+      if (!state.settings.seOn || !audioCtx || !seGain) return;
+      if (audioCtx.state !== 'running') { audioCtx.resume().catch(() => {}); return; }
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.075;
+        const dur = i === 3 ? 0.65 : 0.36;
+
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, t);
+        const g1 = audioCtx.createGain();
+        g1.gain.setValueAtTime(0.0001, t);
+        g1.gain.linearRampToValueAtTime(0.32, t + 0.015);
+        g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc1.connect(g1);
+        g1.connect(seGain);
+        osc1.start(t);
+        osc1.stop(t + dur + 0.02);
+
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, t);
+        const g2 = audioCtx.createGain();
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.linearRampToValueAtTime(0.09, t + 0.012);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.72);
+        osc2.connect(g2);
+        g2.connect(seGain);
+        osc2.start(t);
+        osc2.stop(t + dur * 0.75);
+      });
+    } catch (e) {}
+  }
+
+  function playChimeSound(kind) {
+    try {
+      if (!state.settings.seOn || !audioCtx || !seGain) return;
+      if (audioCtx.state !== 'running') { audioCtx.resume().catch(() => {}); return; }
+      const now = audioCtx.currentTime;
+      const seq = kind === 'ach' ? [659.25, 783.99, 1046.5] :
+                  kind === 'skill' ? [587.33, 880.00] : [659.25, 783.99];
+      seq.forEach((freq, i) => {
+        const t = now + i * 0.055;
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.24, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        osc.connect(g);
+        g.connect(seGain);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } catch (e) {}
+  }
+
+  // 3拍子オリジナル聖夜ワルツ／オルゴールBGM（BPM約108、8分=0.278s）
+  const STEP_SEC = 60 / 108 / 2;
+  const WALTZ_MELODY = [
+    523.25, 0, 659.25, 0, 783.99, 0,   659.25, 0, 587.33, 0, 523.25, 0,
+    587.33, 0, 698.46, 0, 880.00, 0,   783.99, 0, 659.25, 0, 0,      0,
+    698.46, 0, 783.99, 0, 880.00, 0,   783.99, 0, 659.25, 0, 587.33, 0,
+    659.25, 0, 587.33, 0, 523.25, 0,   523.25, 0, 0,      0, 0,      0
+  ];
+  const WALTZ_BASS = [
+    130.81, 0, 0, 0, 0, 0,   196.00, 0, 0, 0, 0, 0,
+    146.83, 0, 0, 0, 0, 0,   196.00, 0, 0, 0, 0, 0,
+    174.61, 0, 0, 0, 0, 0,   130.81, 0, 0, 0, 0, 0,
+    196.00, 0, 0, 0, 0, 0,   130.81, 0, 0, 0, 0, 0
+  ];
+  const WALTZ_ARP = [
+    0, 0, 261.63, 0, 329.63, 0,   0, 0, 293.66, 0, 392.00, 0,
+    0, 0, 293.66, 0, 349.23, 0,   0, 0, 293.66, 0, 392.00, 0,
+    0, 0, 261.63, 0, 349.23, 0,   0, 0, 261.63, 0, 329.63, 0,
+    0, 0, 246.94, 0, 392.00, 0,   0, 0, 261.63, 0, 329.63, 0
+  ];
+
+  function scheduleBgmNote(idx, t) {
+    if (!audioCtx || !bgmLpf) return;
+
+    const mFreq = WALTZ_MELODY[idx];
+    if (mFreq > 0) {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(mFreq, t);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.28, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+      osc.connect(g);
+      g.connect(bgmLpf);
+      osc.start(t);
+      osc.stop(t + 0.88);
+
+      const oscT = audioCtx.createOscillator();
+      oscT.type = 'triangle';
+      oscT.frequency.setValueAtTime(mFreq * 2, t);
+      const gT = audioCtx.createGain();
+      gT.gain.setValueAtTime(0.0001, t);
+      gT.gain.linearRampToValueAtTime(0.045, t + 0.015);
+      gT.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      oscT.connect(gT);
+      gT.connect(bgmLpf);
+      oscT.start(t);
+      oscT.stop(t + 0.58);
+    }
+
+    const aFreq = WALTZ_ARP[idx];
+    if (aFreq > 0) {
+      const oscA = audioCtx.createOscillator();
+      oscA.type = 'sine';
+      oscA.frequency.setValueAtTime(aFreq, t);
+      const gA = audioCtx.createGain();
+      gA.gain.setValueAtTime(0.0001, t);
+      gA.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      gA.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+      oscA.connect(gA);
+      gA.connect(bgmLpf);
+      oscA.start(t);
+      oscA.stop(t + 0.55);
+    }
+
+    const bFreq = WALTZ_BASS[idx];
+    if (bFreq > 0) {
+      const oscB = audioCtx.createOscillator();
+      oscB.type = 'sine';
+      oscB.frequency.setValueAtTime(bFreq, t);
+      const gB = audioCtx.createGain();
+      gB.gain.setValueAtTime(0.0001, t);
+      gB.gain.linearRampToValueAtTime(0.22, t + 0.03);
+      gB.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+      oscB.connect(gB);
+      gB.connect(bgmLpf);
+      oscB.start(t);
+      oscB.stop(t + 1.40);
+    }
+  }
+
+  function startBgmScheduler() {
+    if (bgmSchedulerTimer) return;
+    bgmSchedulerTimer = setInterval(() => {
+      try {
+        if (!audioCtx || audioCtx.state !== 'running' || !state.settings.bgmOn) return;
+        const now = audioCtx.currentTime;
+        if (nextBgmTime < now - 0.1) {
+          nextBgmTime = now + 0.05;
+        }
+        while (nextBgmTime < now + 0.2) {
+          scheduleBgmNote(bgmStep % WALTZ_MELODY.length, nextBgmTime);
+          nextBgmTime += STEP_SEC;
+          bgmStep++;
+        }
+      } catch (e) {}
+    }, 80);
+  }
+
+  /* =========================================================
+     5. 盤面エンティティ＆500個対応ランダム配置＆ポップ処理
+  ========================================================= */
+  const gameCanvas = document.getElementById('game-canvas');
+  const gctx = gameCanvas.getContext('2d');
+  const boardWrap = document.getElementById('board-wrap');
+
+  let playW = 640, playH = 480;
+  let bubbles = [], nextBubbleId = 1;
+  let catEntities = [], toyEntities = [];
+  let effects = [], floatTexts = [], toyProjectiles = [], soundWaves = [], groundBands = [];
+  let recentPops = [], recentCoins = [];
+  let burstCounter = 0;
+  let shakeTimer = 0, shakeMag = 0;
+
+  const snowFlakes = [];
+  for (let i = 0; i < 36; i++) {
+    snowFlakes.push({ x: Math.random(), y: Math.random(), spd: 0.02 + Math.random() * 0.03, drift: (Math.random() - 0.5) * 0.012, sz: Math.random() < 0.5 ? 2 : 3 });
+  }
+
+  function triggerShake(mag, dur) {
+    if (!state.settings.shakeOn) return;
+    if (mag >= shakeMag) { shakeMag = mag; shakeTimer = dur; }
+  }
+
+  function rollBubbleKind() {
+    const chance = getRareChance();
+    if (chance <= 0 || Math.random() > chance) return 'normal';
+    const r = Math.random();
+    if (r < 0.52) return 'gold';
+    if (r < 0.82) return 'star';
+    if (r < 0.95) return 'rainbow';
+    return 'gift';
+  }
+
+  function findRandomBubblePos(radius) {
+    const padX = Math.max(0.035, (radius + 14) / Math.max(240, playW));
+    const padY = Math.max(0.05, (radius + 14) / Math.max(220, playH));
+    const count = bubbles.length;
+    const baseFactor = count >= 350 ? 0.50 : (count >= 200 ? 0.65 : (count >= 100 ? 0.80 : 1.0));
+    const maxAttempts = count >= 300 ? 18 : 35;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const nx = padX + Math.random() * (1 - padX * 2);
+      const ny = padY + Math.random() * (1 - padY * 2);
+      const px = nx * playW, py = ny * playH;
+      const shrink = baseFactor * (attempt > maxAttempts * 0.65 ? 0.65 : 1.0);
+      let ok = true;
+      for (let i = 0; i < count; i++) {
+        const ob = bubbles[i];
+        const minD = (radius + ob.radius + 2) * shrink;
+        const dx = ob.nx * playW - px, dy = ob.ny * playH - py;
+        if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
+      }
+      if (ok) return { nx, ny };
+    }
+    return { nx: padX + Math.random() * (1 - padX * 2), ny: padY + Math.random() * (1 - padY * 2) };
+  }
+
+  function syncBubblesFromState() {
+    const rareSum = totalRareShop(state);
+    const targetNormal = Math.max(1, Math.min(MAX_BOARD_BUBBLES - rareSum, 1 + state.basic.count));
+
+    let normals = bubbles.filter(b => !b.fixedKind);
+    if (normals.length === 0) {
+      bubbles.push({ id: nextBubbleId++, nx: 0.5, ny: 0.5, ready: true, timer: 0, kind: 'normal', fixedKind: null, radius: BUBBLE_SPECS.normal.radius });
+      normals = bubbles.filter(b => !b.fixedKind);
+    }
+    while (normals.length < targetNormal) {
+      const kind = rollBubbleKind();
+      const rad = BUBBLE_SPECS[kind].radius;
+      const pos = findRandomBubblePos(rad);
+      const nb = { id: nextBubbleId++, nx: pos.nx, ny: pos.ny, ready: true, timer: 0, kind, fixedKind: null, radius: rad };
+      bubbles.push(nb);
+      normals.push(nb);
+    }
+    if (normals.length > targetNormal) {
+      let rem = normals.length - targetNormal;
+      for (let i = bubbles.length - 1; i >= 0 && rem > 0; i--) {
+        if (!bubbles[i].fixedKind) { bubbles.splice(i, 1); rem--; }
+      }
+    }
+
+    RARE_SHOP_DEFS.forEach(def => {
+      const want = state.rareShop[def.id] || 0;
+      let list = bubbles.filter(b => b.fixedKind === def.id);
+      const rad = BUBBLE_SPECS[def.id].radius;
+      while (list.length < want && bubbles.length < MAX_BOARD_BUBBLES) {
+        const pos = findRandomBubblePos(rad);
+        const rb = { id: nextBubbleId++, nx: pos.nx, ny: pos.ny, ready: true, timer: 0, kind: def.id, fixedKind: def.id, radius: rad };
+        bubbles.push(rb);
+        list.push(rb);
+      }
+      if (list.length > want) {
+        let rem = list.length - want;
+        for (let i = bubbles.length - 1; i >= 0 && rem > 0; i--) {
+          if (bubbles[i].fixedKind === def.id) { bubbles.splice(i, 1); rem--; }
+        }
+      }
+    });
+  }
+
+  function syncCatEntities() {
+    const wanted = [];
+    CAT_DEFS.forEach(def => {
+      const count = Math.min(20, state.cats[def.id] || 0);
+      for (let i = 0; i < count; i++) wanted.push(def);
+    });
+    while (catEntities.length < wanted.length) {
+      catEntities.push({
+        def: wanted[catEntities.length],
+        x: 40 + Math.random() * Math.max(120, playW - 80),
+        y: 40 + Math.random() * Math.max(120, playH - 80),
+        facing: 1, target: null, recentIds: [],
+        hopTimer: 0, blinkTimer: 0, restTimer: Math.random() * 0.25,
+        wanderX: null, wanderY: null
+      });
+    }
+    if (catEntities.length > wanted.length) catEntities.length = wanted.length;
+    for (let i = 0; i < catEntities.length; i++) catEntities[i].def = wanted[i];
+  }
+
+  function createToyEntity(def, lv) {
+    const ang = Math.random() * Math.PI * 2;
+    return {
+      def, lv,
+      x: 40 + Math.random() * Math.max(120, playW - 80),
+      y: 40 + Math.random() * Math.max(120, playH - 80),
+      vx: Math.cos(ang) * 125, vy: Math.sin(ang) * 125,
+      angle: 0, squash: 0,
+      trail: [],
+      state: 'idle',
+      timer: 0.25 + Math.random() * 0.9,
+      subTimer: 0,
+      phase: Math.random() * Math.PI * 2,
+      dir: Math.random() < 0.5 ? 'h' : 'v',
+      tx: 0, ty: 0, startY: 0,
+      comboLeft: 0, targetBubble: null,
+      ghosts: [],
+      swingsLeft: 0,
+      dropsLeft: 0
+    };
+  }
+
+  function syncToyEntities() {
+    const mult = hasTree('t_toy2x') ? 2 : 1;
+    const wanted = [];
+    TOY_DEFS.forEach(def => {
+      const lv = state.toys[def.id] || 0;
+      if (lv > 0) {
+        const count = Math.min(4 * mult, (1 + Math.floor((lv - 1) / 4)) * mult);
+        for (let i = 0; i < count; i++) wanted.push({ def, lv });
+      }
+    });
+    const nextList = [];
+    wanted.forEach(w => {
+      const idx = toyEntities.findIndex(e => e.def.id === w.def.id);
+      if (idx >= 0) {
+        const ex = toyEntities.splice(idx, 1)[0];
+        ex.lv = w.lv;
+        nextList.push(ex);
+      } else {
+        nextList.push(createToyEntity(w.def, w.lv));
+      }
+    });
+    toyEntities = nextList;
+  }
+
+  function triggerExpFlash() {
+    const pill = document.getElementById('hud-exp-pill');
+    const bar = document.getElementById('hud-exp-bar-bg');
+    if (pill) {
+      pill.classList.remove('exp-pop');
+      void pill.offsetWidth;
+      pill.classList.add('exp-pop');
+    }
+    if (bar) {
+      bar.classList.remove('exp-bar-flash');
+      void bar.offsetWidth;
+      bar.classList.add('exp-bar-flash');
+    }
+  }
+
+  function addExp(amount) {
+    state.exp += amount;
+    let gained = 0;
+    while (state.exp >= state.expNeed) {
+      state.exp -= state.expNeed;
+      state.expCoins += 1;
+      state.expLevel += 1;
+      gained += 1;
+      const rate = state.expLevel < 12 ? 1.24 : 1.18;
+      state.expNeed = Math.floor(state.expNeed * rate);
+    }
+    if (gained > 0) {
+      playExpLevelUpSound();
+      triggerExpFlash();
+      showToast('けいけんちコイン +' + gained + ' 獲得！', 'expCoin');
+    }
+  }
+
+  function popBubble(b, sourceMult, isChain, bonusExpMult, isPlayer) {
+    if (!b || !b.ready) return false;
+    b.ready = false;
+    b.timer = getRespawnTime();
+
+    const bx = b.nx * playW, by = b.ny * playH;
+    const spec = BUBBLE_SPECS[b.kind] || BUBBLE_SPECS.normal;
+
+    let coinGain = getGlobalCoinMult() * (sourceMult || 1) * spec.coinMult;
+    let expGain = getGlobalExpMult() * (bonusExpMult || 1) * spec.expMult;
+
+    if (b.kind !== 'normal') {
+      let rMult = 1;
+      if (hasTree('t_rare1')) rMult *= 1.5;
+      if (hasTree('t_rareMid')) rMult *= 2.5;
+      if (hasTree('t_rareMax')) rMult *= 4.0;
+      coinGain *= rMult;
+      if (!state.dex.rares[b.kind]) {
+        state.dex.rares[b.kind] = true;
+        showToast('ずかん登録: ' + spec.name, spec.sprite);
+      }
+    }
+
+    if (isChain && hasTree('t_fast2')) coinGain *= 1.8;
+
+    state.coins += coinGain;
+    state.stats.totalCoins += coinGain;
+    state.stats.totalPops += 1;
+    addExp(expGain);
+
+    if (hasTree('t_fever') && state.feverActive <= 0) {
+      state.feverCharge += hasTree('t_exp2') ? 1.5 : 1.0;
+      if (state.feverCharge >= 100) {
+        state.feverCharge = 0;
+        state.feverActive = 12;
+        showToast('聖夜のプチプチ祭り 発動！', 'toy_bell');
+      }
+    }
+
+    const nowMs = performance.now();
+    recentPops.push(nowMs);
+    recentCoins.push({ t: nowMs, c: coinGain });
+    playPopSound(!!isPlayer);
+
+    if (effects.length < 120) {
+      effects.push({ type: 'pop', x: bx, y: by, r: Math.max(5, b.radius * 0.6), maxR: b.radius + 11, life: 0.18, maxLife: 0.18, color: b.kind === 'normal' ? '#ffffff' : '#ffe066' });
+      for (let k = 0; k < 3; k++) {
+        const ang = (Math.PI * 2 / 3) * k + Math.random() * 0.8;
+        effects.push({ type: 'spark', x: bx, y: by, vx: Math.cos(ang) * (36 + Math.random() * 22), vy: Math.sin(ang) * (36 + Math.random() * 22), life: 0.18, maxLife: 0.18, color: b.kind === 'normal' ? '#d8f6ff' : '#ffe066', sz: 3 });
+      }
+    }
+
+    if (floatTexts.length < 70) {
+      const label = b.kind === 'normal' ? (Math.random() < 0.5 ? 'ぷちっ' : 'ぷちっ！') : 'ぷちっ!!';
+      const col = b.kind === 'normal' ? '#ffffff' : (b.kind === 'rainbow' ? '#ff9ee5' : '#ffe066');
+      floatTexts.push({ x: bx + (Math.random() - 0.5) * 6, y: by - b.radius - 2, text: label, life: 0.36, maxLife: 0.36, color: col, big: b.kind !== 'normal' });
+      floatTexts.push({ x: bx, y: by + 4, text: '+' + fmt(coinGain), life: 0.44, maxLife: 0.44, color: b.kind === 'normal' ? '#fff3c4' : '#ff9ee5', big: false });
+      if ((bonusExpMult || 1) >= 2.0) {
+        floatTexts.push({ x: bx + 12, y: by - 14, text: '+EXP', life: 0.50, maxLife: 0.50, color: '#5ce6f5', big: false });
+      }
+    }
+
+    if (!isChain && (hasTree('t_ripple1') || b.kind === 'gift')) {
+      const rad = b.kind === 'gift' ? 68 : (hasTree('t_fast2') ? 74 : 48);
+      if (effects.length < 120) effects.push({ type: 'ring', x: bx, y: by, r: 8, maxR: rad, life: 0.24, maxLife: 0.24, color: '#5ce6f5' });
+      for (let i = 0; i < bubbles.length; i++) {
+        const ob = bubbles[i];
+        if (ob !== b && ob.ready) {
+          const dx = ob.nx * playW - bx, dy = ob.ny * playH - by;
+          if (dx * dx + dy * dy <= rad * rad) popBubble(ob, sourceMult, true, 1, false);
+        }
+      }
+    }
+
+    if (!isChain && hasTree('t_burst')) {
+      burstCounter++;
+      if (burstCounter >= 12) {
+        burstCounter = 0;
+        if (effects.length < 120) effects.push({ type: 'ring', x: bx, y: by, r: 12, maxR: 135, life: 0.32, maxLife: 0.32, color: '#ff85c0' });
+        for (let i = 0; i < bubbles.length; i++) {
+          const ob = bubbles[i];
+          if (ob !== b && ob.ready) {
+            const dx = ob.nx * playW - bx, dy = ob.ny * playH - by;
+            if (dx * dx + dy * dy <= 135 * 135) popBubble(ob, sourceMult, true, 1, false);
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  /* =========================================================
+     6. プレイヤー操作（クールタイム無し・固定判定範囲）
+  ========================================================= */
+  let pointerDown = false;
+  const FIXED_HIT_RADIUS = 18;
+
+  function getBoardPos(e) {
+    const rect = gameCanvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: cx - rect.left, y: cy - rect.top };
+  }
+
+  function tryPlayerPop(x, y) {
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (!b.ready) continue;
+      const hitR = FIXED_HIT_RADIUS + b.radius * 0.5;
+      const dx = b.nx * playW - x, dy = b.ny * playH - y;
+      if (dx * dx + dy * dy <= hitR * hitR) popBubble(b, 1.0, false, 1, true);
+    }
+  }
+
+  gameCanvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    pointerDown = true;
+    const p = getBoardPos(e);
+    tryPlayerPop(p.x, p.y);
+  });
+  gameCanvas.addEventListener('pointermove', (e) => {
+    if (!pointerDown) return;
+    const p = getBoardPos(e);
+    tryPlayerPop(p.x, p.y);
+  });
+  window.addEventListener('pointerup', () => { pointerDown = false; });
+  window.addEventListener('pointercancel', () => { pointerDown = false; });
+
+  /* =========================================================
+     7. シミュレーション更新（三毛猫AI＋10種おどうぐ個別演出）
+  ========================================================= */
+  function popBubblesInRadius(cx, cy, r, mult, expMult) {
+    let count = 0;
+    const r2 = r * r;
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (!b.ready) continue;
+      const dx = b.nx * playW - cx, dy = b.ny * playH - cy;
+      if (dx * dx + dy * dy <= r2) {
+        if (popBubble(b, mult, false, expMult || 1, false)) count++;
+      }
+    }
+    return count;
+  }
+
+  function popBubblesInRect(x1, y1, x2, y2, mult, expMult) {
+    let count = 0;
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (!b.ready) continue;
+      const bx = b.nx * playW, by = b.ny * playH;
+      if (bx >= x1 - b.radius && bx <= x2 + b.radius && by >= y1 - b.radius && by <= y2 + b.radius) {
+        if (popBubble(b, mult, false, expMult || 1, false)) count++;
+      }
+    }
+    return count;
+  }
+
+  function spawnParticles(x, y, count, colors, speedMin, speedMax, life, sz) {
+    for (let k = 0; k < count; k++) {
+      if (effects.length >= 120) break;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speedMin + Math.random() * (speedMax - speedMin);
+      effects.push({
+        type: 'spark', x, y,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        life, maxLife: life,
+        color: colors[k % colors.length],
+        sz: sz || 3
+      });
+    }
+  }
+
+  function updateSim(dt) {
+    if (state.feverActive > 0) state.feverActive = Math.max(0, state.feverActive - dt);
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - dt);
+      if (shakeTimer <= 0) shakeMag = 0;
+    }
+
+    const snowBoost = state.feverActive > 0 ? 2.4 : 1.0;
+    for (let i = 0; i < snowFlakes.length; i++) {
+      const s = snowFlakes[i];
+      s.y += s.spd * dt * snowBoost;
+      s.x += s.drift * dt;
+      if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); }
+      if (s.x < 0) s.x = 1;
+      if (s.x > 1) s.x = 0;
+    }
+
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (!b.ready) {
+        b.timer -= dt;
+        if (b.timer <= 0) {
+          b.ready = true;
+          b.timer = 0;
+          b.kind = b.fixedKind ? b.fixedKind : rollBubbleKind();
+          b.radius = (BUBBLE_SPECS[b.kind] || BUBBLE_SPECS.normal).radius;
+        }
+      }
+    }
+
+    // 三毛猫ヘルパーAI（直近5個記憶＋90px以上遠距離優先＋重複回避＋散歩）
+    const catSpdMult = hasTree('t_catSpd') ? 1.4 : 1.0;
+    const catRestMult = hasTree('t_catSpd') ? 0.72 : 1.0;
+    const catAoE = hasTree('t_catAoE');
+    const catCoinMult = hasTree('t_catCoin') ? 3.0 : 1.0;
+    const maxRecent = Math.min(5, Math.max(0, bubbles.length - 1));
+
+    const targetedIds = new Set();
+    for (let i = 0; i < catEntities.length; i++) {
+      const t = catEntities[i].target;
+      if (t && t.ready) targetedIds.add(t.id);
+    }
+
+    const readyBubbles = bubbles.filter(b => b.ready);
+
+    for (let i = 0; i < catEntities.length; i++) {
+      const cat = catEntities[i];
+      if (cat.hopTimer > 0) cat.hopTimer = Math.max(0, cat.hopTimer - dt);
+      if (cat.blinkTimer > 0) cat.blinkTimer = Math.max(0, cat.blinkTimer - dt);
+      if (cat.restTimer > 0) { cat.restTimer = Math.max(0, cat.restTimer - dt); continue; }
+
+      if (!cat.target || !cat.target.ready) {
+        cat.target = null;
+        if (readyBubbles.length > 0) {
+          const notRecent = readyBubbles.filter(b => b.ready && !cat.recentIds.includes(b.id));
+          const notTaken = notRecent.filter(b => !targetedIds.has(b.id));
+          const pool = notTaken.length > 0 ? notTaken : (notRecent.length > 0 ? notRecent : readyBubbles);
+          const farPool = pool.filter(b => {
+            const dx = b.nx * playW - cat.x, dy = b.ny * playH - cat.y;
+            return dx * dx + dy * dy >= 90 * 90;
+          });
+          const pickFrom = farPool.length > 0 ? farPool : pool;
+          cat.target = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+          if (cat.target) targetedIds.add(cat.target.id);
+          cat.wanderX = null; cat.wanderY = null;
+        }
+      }
+
+      const spd = cat.def.speed * catSpdMult;
+      if (cat.target && cat.target.ready) {
+        const tx = cat.target.nx * playW, ty = cat.target.ny * playH;
+        const dx = tx - cat.x, dy = ty - cat.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist <= Math.max(12, spd * dt + 4)) {
+          cat.x = tx; cat.y = ty;
+          const poppedId = cat.target.id;
+          popBubble(cat.target, cat.def.mult * catCoinMult, false, cat.def.expMult || 1, false);
+
+          if (cat.def.id === 'reindeer' && Math.random() < 0.35) {
+            for (let j = 0; j < bubbles.length; j++) {
+              const ob = bubbles[j];
+              if (ob.ready && Math.hypot(ob.nx * playW - tx, ob.ny * playH - ty) <= 44) {
+                popBubble(ob, cat.def.mult * catCoinMult, true, 1, false);
+                break;
+              }
+            }
+          }
+          if (catAoE) {
+            for (let j = 0; j < bubbles.length; j++) {
+              const ob = bubbles[j];
+              if (ob.ready && Math.hypot(ob.nx * playW - tx, ob.ny * playH - ty) <= 50) {
+                popBubble(ob, cat.def.mult * catCoinMult, true, cat.def.expMult || 1, false);
+              }
+            }
+          }
+          if (maxRecent > 0) {
+            cat.recentIds.push(poppedId);
+            if (cat.recentIds.length > maxRecent) cat.recentIds.shift();
+          }
+          cat.hopTimer = 0.22;
+          cat.blinkTimer = 0.24;
+          cat.restTimer = cat.def.rest * catRestMult;
+          cat.target = null;
+          if (effects.length < 120) effects.push({ type: 'paw', x: tx, y: ty, life: 0.26, maxLife: 0.26 });
+        } else {
+          cat.x += (dx / dist) * spd * dt;
+          cat.y += (dy / dist) * spd * dt;
+          if (Math.abs(dx) > 1) cat.facing = dx >= 0 ? 1 : -1;
+        }
+      } else {
+        if (cat.wanderX === null || Math.hypot(cat.wanderX - cat.x, cat.wanderY - cat.y) < 16) {
+          cat.wanderX = 28 + Math.random() * Math.max(80, playW - 56);
+          cat.wanderY = 28 + Math.random() * Math.max(80, playH - 56);
+        }
+        const dx = cat.wanderX - cat.x, dy = cat.wanderY - cat.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1) {
+          cat.x += (dx / dist) * (spd * 0.65) * dt;
+          cat.y += (dy / dist) * (spd * 0.65) * dt;
+          if (Math.abs(dx) > 1) cat.facing = dx >= 0 ? 1 : -1;
+        }
+      }
+    }
+
+    // 10種類のおどうぐ（完全差別化演出）
+    const toySizeMult = hasTree('t_toyBig') ? 1.4 : 1.0;
+    const toyFreqMult = (hasTree('t_toyFreq') ? 1.35 : 1.0) * (hasTree('s_chaos') ? 1.5 : 1.0);
+    const toyCoinMult = hasTree('t_toyBig') ? 2.2 : 1.0;
+
+    for (let i = 0; i < toyEntities.length; i++) {
+      const t = toyEntities[i];
+      const id = t.def.id;
+      const mult = t.def.mult * toyCoinMult;
+      const eMult = t.def.expMult || 1.2;
+
+      if (id === 'yarn') {
+        if (t.squash > 0) t.squash = Math.max(0, t.squash - dt * 5);
+        t.x += t.vx * toyFreqMult * dt;
+        t.y += t.vy * toyFreqMult * dt;
+        t.angle += (t.vx >= 0 ? 1 : -1) * dt * 9 * toyFreqMult;
+        let bounced = false;
+        if (t.x < 16) { t.x = 16; t.vx = Math.abs(t.vx); bounced = true; }
+        if (t.x > playW - 16) { t.x = playW - 16; t.vx = -Math.abs(t.vx); bounced = true; }
+        if (t.y < 16) { t.y = 16; t.vy = Math.abs(t.vy); bounced = true; }
+        if (t.y > playH - 16) { t.y = playH - 16; t.vy = -Math.abs(t.vy); bounced = true; }
+        if (bounced) {
+          t.squash = 1.0;
+          spawnParticles(t.x, t.y, 4, ['#e03c3c', '#ff85a2', '#38a852'], 35, 85, 0.28, 3);
+        }
+        t.trail.push({ x: t.x, y: t.y });
+        if (t.trail.length > 16) t.trail.shift();
+        const hit = popBubblesInRadius(t.x, t.y, 17 * toySizeMult, mult, eMult);
+        if (hit > 0) {
+          const spd = Math.hypot(t.vx, t.vy);
+          const nextSpd = Math.min(250, spd + 12);
+          t.vx = (t.vx / Math.max(1, spd)) * nextSpd;
+          t.vy = (t.vy / Math.max(1, spd)) * nextSpd;
+        } else {
+          const spd = Math.hypot(t.vx, t.vy);
+          if (spd > 130) { t.vx *= 0.993; t.vy *= 0.993; }
+        }
+      } else if (id === 'roller') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'roll';
+            t.dir = Math.random() < 0.5 ? 'h' : 'v';
+            t.phase = 0;
+            if (t.dir === 'h') { t.x = -40; t.y = 45 + Math.random() * Math.max(80, playH - 90); }
+            else { t.x = 45 + Math.random() * Math.max(80, playW - 90); t.y = -40; }
+          }
+        } else {
+          const spd = 185 * toyFreqMult;
+          t.phase += dt * 15 * toyFreqMult;
+          const halfLen = 36 * toySizeMult;
+          if (t.dir === 'h') {
+            t.x += spd * dt;
+            if (groundBands.length < 36 && Math.random() < 0.45) groundBands.push({ x: t.x - 10, y: t.y - halfLen, w: 18, h: halfLen * 2, life: 0.42, maxLife: 0.42 });
+            popBubblesInRect(t.x - 10, t.y - halfLen, t.x + 10, t.y + halfLen, mult, eMult);
+            if (t.x > playW + 50) { t.state = 'idle'; t.timer = 1.05; }
+          } else {
+            t.y += spd * dt;
+            if (groundBands.length < 36 && Math.random() < 0.45) groundBands.push({ x: t.x - halfLen, y: t.y - 10, w: halfLen * 2, h: 18, life: 0.42, maxLife: 0.42 });
+            popBubblesInRect(t.x - halfLen, t.y - 10, t.x + halfLen, t.y + 10, mult, eMult);
+            if (t.y > playH + 50) { t.state = 'idle'; t.timer = 1.05; }
+          }
+          if (Math.random() < 0.35) spawnParticles(t.x, t.y, 1, ['#ffffff', '#98ffcf', '#ff85a2'], 15, 45, 0.25, 2);
+        }
+      } else if (id === 'snowman') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'aim';
+            t.tx = 50 + Math.random() * Math.max(80, playW - 100);
+            t.ty = 50 + Math.random() * Math.max(80, playH - 100);
+            t.x = t.tx; t.y = -40; t.startY = -40;
+            t.subTimer = 0.36;
+          }
+        } else if (t.state === 'aim') {
+          t.subTimer -= dt * toyFreqMult;
+          if (t.subTimer <= 0) { t.state = 'drop'; t.subTimer = 0.20; }
+        } else if (t.state === 'drop') {
+          t.subTimer -= dt * toyFreqMult;
+          const p = 1 - Math.max(0, t.subTimer / 0.20);
+          t.y = t.startY + (t.ty - t.startY) * (p * p);
+          if (t.subTimer <= 0) {
+            t.y = t.ty; t.state = 'land'; t.subTimer = 0.32; t.squash = 1.0;
+            const rad = 60 * toySizeMult;
+            triggerShake(3.5, 0.14);
+            if (effects.length < 120) {
+              effects.push({ type: 'ring', x: t.x, y: t.y, r: 10, maxR: rad, life: 0.32, maxLife: 0.32, color: '#ffffff' });
+              effects.push({ type: 'ring', x: t.x, y: t.y, r: 6, maxR: rad * 0.72, life: 0.26, maxLife: 0.26, color: '#7fd4ff' });
+            }
+            spawnParticles(t.x, t.y, 8, ['#ffffff', '#d8f3ff', '#7fd4ff'], 45, 115, 0.36, 3);
+            if (floatTexts.length < 70) floatTexts.push({ x: t.x, y: t.y - 24, text: 'ドスン！', life: 0.44, maxLife: 0.44, color: '#d8f3ff', big: true });
+            popBubblesInRadius(t.x, t.y, rad, mult, eMult);
+          }
+        } else if (t.state === 'land') {
+          t.subTimer -= dt;
+          t.squash = Math.max(0, t.squash - dt * 3.5);
+          if (t.subTimer <= 0) { t.state = 'idle'; t.timer = 1.3; }
+        }
+      } else if (id === 'bell') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'ring';
+            t.x = 55 + Math.random() * Math.max(80, playW - 110);
+            t.y = 55 + Math.random() * Math.max(80, playH - 110);
+            t.swingsLeft = 3; t.subTimer = 0.05; t.phase = 0;
+          }
+        } else {
+          t.phase += dt * 18;
+          t.subTimer -= dt * toyFreqMult;
+          if (t.subTimer <= 0) {
+            if (t.swingsLeft > 0) {
+              t.swingsLeft--; t.subTimer = 0.30;
+              const maxR = 84 * toySizeMult;
+              if (soundWaves.length < 24) {
+                soundWaves.push({ x: t.x, y: t.y, r: 10, maxR, speed: 185, mult, expMult: eMult, color: t.swingsLeft % 2 === 0 ? '#ffd24d' : '#fff7e6', hitIds: new Set() });
+              }
+              if (effects.length < 120) effects.push({ type: 'note', x: t.x + (Math.random() - 0.5) * 26, y: t.y - 12, vy: -34, life: 0.60, maxLife: 0.60 });
+            } else {
+              t.state = 'idle'; t.timer = 1.6;
+            }
+          }
+        }
+      } else if (id === 'sleigh') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'fly'; t.x = -70; t.ty = 38 + Math.random() * Math.max(60, playH * 0.35);
+            t.y = t.ty; t.phase = 0; t.dropsLeft = 4; t.subTimer = 0.38;
+          }
+        } else {
+          t.x += 160 * toyFreqMult * dt;
+          t.phase += dt * 5.5;
+          t.y = t.ty + Math.sin(t.phase) * 14;
+          if (Math.random() < 0.45) spawnParticles(t.x - 24, t.y + 4, 1, ['#ffe055', '#ffffff'], 10, 35, 0.32, 2);
+          t.subTimer -= dt * toyFreqMult;
+          if (t.subTimer <= 0 && t.dropsLeft > 0 && t.x > 30 && t.x < playW - 30) {
+            t.dropsLeft--; t.subTimer = 0.52;
+            if (toyProjectiles.length < 40) {
+              toyProjectiles.push({
+                kind: 'giftBomb', x: t.x, y: t.y + 10, vx: 25 + Math.random() * 25, vy: 20,
+                targetY: Math.min(playH - 30, t.y + 70 + Math.random() * Math.max(40, playH - t.y - 100)),
+                mult, expMult: eMult, rad: 56 * toySizeMult
+              });
+            }
+          }
+          if (t.x > playW + 80) { t.state = 'idle'; t.timer = 1.45; }
+        }
+      } else if (id === 'comet') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'slash'; t.x = Math.random() * (playW * 0.55); t.y = -24;
+            t.vx = 280 + Math.random() * 65; t.vy = 185 + Math.random() * 45; t.trail = [];
+          }
+        } else {
+          t.x += t.vx * toyFreqMult * dt;
+          t.y += t.vy * toyFreqMult * dt;
+          t.trail.push({ x: t.x, y: t.y });
+          if (t.trail.length > 18) t.trail.shift();
+          if (Math.random() < 0.55) spawnParticles(t.x, t.y, 1, ['#ffe055', '#5ce6f5', '#ff85c0'], 20, 60, 0.38, 3);
+          popBubblesInRadius(t.x, t.y, 26 * toySizeMult, mult, eMult);
+          if (t.x > playW + 60 || t.y > playH + 60) { t.state = 'idle'; t.timer = 1.25; t.trail = []; }
+        }
+      } else if (id === 'wreath') {
+        t.phase += dt * 2.3 * toyFreqMult;
+        t.angle += dt * 12 * toyFreqMult;
+        t.x = playW * 0.5 + Math.cos(t.phase) * (playW * 0.40);
+        t.y = playH * 0.5 + Math.sin(t.phase * 2) * (playH * 0.36);
+        if (Math.random() < 0.35) spawnParticles(t.x, t.y, 1, ['#38a852', '#e03c3c', '#ffe055'], 20, 55, 0.32, 3);
+        popBubblesInRadius(t.x, t.y, 25 * toySizeMult, mult, eMult);
+      } else if (id === 'ginger') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) { t.state = 'dash'; t.comboLeft = 7; t.targetBubble = null; t.ghosts = []; }
+        } else {
+          if (!t.targetBubble || !t.targetBubble.ready) {
+            if (readyBubbles.length > 0 && t.comboLeft > 0) {
+              t.targetBubble = readyBubbles[Math.floor(Math.random() * readyBubbles.length)];
+            } else {
+              t.state = 'idle'; t.timer = 1.15; t.targetBubble = null; continue;
+            }
+          }
+          const tx = t.targetBubble.nx * playW, ty = t.targetBubble.ny * playH;
+          const dx = tx - t.x, dy = ty - t.y;
+          const dist = Math.hypot(dx, dy);
+          const spd = 390 * toyFreqMult;
+          t.phase += dt * 26;
+          t.ghosts.push({ x: t.x, y: t.y });
+          if (t.ghosts.length > 4) t.ghosts.shift();
+          if (dist <= spd * dt + 10) {
+            t.x = tx; t.y = ty;
+            popBubble(t.targetBubble, mult, false, eMult, false);
+            spawnParticles(t.x, t.y, 5, ['#c96f1d', '#ffffff', '#f5a849'], 40, 95, 0.28, 3);
+            t.comboLeft--; t.targetBubble = null;
+            if (t.comboLeft <= 0) { t.state = 'idle'; t.timer = 1.25; t.ghosts = []; }
+          } else {
+            t.x += (dx / dist) * spd * dt;
+            t.y += (dy / dist) * spd * dt;
+          }
+        }
+      } else if (id === 'snowdome') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'shake';
+            t.x = 70 + Math.random() * Math.max(80, playW - 140);
+            t.y = 70 + Math.random() * Math.max(80, playH - 140);
+            t.subTimer = 0.38;
+          }
+        } else if (t.state === 'shake') {
+          t.subTimer -= dt; t.phase += dt * 36;
+          if (t.subTimer <= 0) { t.state = 'vortex'; t.subTimer = 3.5; t.phase = 0; t.angle = 0; }
+        } else if (t.state === 'vortex') {
+          t.subTimer -= dt; t.angle -= dt * 5.8; t.phase += dt;
+          const rad = 94 * toySizeMult;
+          if (t.phase >= 0.20) { t.phase = 0; popBubblesInRadius(t.x, t.y, rad, mult, eMult); }
+          if (Math.random() < 0.45 && effects.length < 120) {
+            const a = Math.random() * Math.PI * 2, d = 15 + Math.random() * rad;
+            effects.push({ type: 'spark', x: t.x + Math.cos(a) * d, y: t.y + Math.sin(a) * d, vx: Math.sin(a) * 55, vy: -Math.cos(a) * 55, life: 0.32, maxLife: 0.32, color: '#d8f3ff', sz: 3 });
+          }
+          if (t.subTimer <= 0) { t.state = 'idle'; t.timer = 1.75; }
+        }
+      } else if (id === 'surprise') {
+        if (t.state === 'idle') {
+          t.timer -= dt * toyFreqMult;
+          if (t.timer <= 0) {
+            t.state = 'charge';
+            t.x = 65 + Math.random() * Math.max(80, playW - 130);
+            t.y = 65 + Math.random() * Math.max(80, playH - 130);
+            t.subTimer = 0.58; t.phase = 0;
+          }
+        } else if (t.state === 'charge') {
+          t.subTimer -= dt; t.phase += dt * 42;
+          if (t.subTimer <= 0) {
+            t.state = 'idle'; t.timer = 1.85;
+            triggerShake(4.0, 0.16);
+            if (effects.length < 120) effects.push({ type: 'ring', x: t.x, y: t.y, r: 10, maxR: 64 * toySizeMult, life: 0.30, maxLife: 0.30, color: '#ff85c0' });
+            spawnParticles(t.x, t.y, 12, ['#ff85c0', '#ffe055', '#5ce6f5', '#b275ff'], 60, 150, 0.42, 3);
+            const shots = 12;
+            for (let s = 0; s < shots; s++) {
+              if (toyProjectiles.length >= 44) break;
+              const ang = (Math.PI * 2 / shots) * s + Math.random() * 0.25;
+              const spd = 185 + Math.random() * 65;
+              toyProjectiles.push({
+                kind: s % 2 === 0 ? 'miniStar' : 'miniYarn',
+                x: t.x, y: t.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                bounces: 1, life: 1.4, mult, expMult: eMult, rad: 18 * toySizeMult
+              });
+            }
+          }
+        }
+      }
+    }
+
+    for (let i = soundWaves.length - 1; i >= 0; i--) {
+      const w = soundWaves[i];
+      w.r += w.speed * dt;
+      for (let j = 0; j < bubbles.length; j++) {
+        const b = bubbles[j];
+        if (!b.ready || w.hitIds.has(b.id)) continue;
+        const dist = Math.hypot(b.nx * playW - w.x, b.ny * playH - w.y);
+        if (Math.abs(dist - w.r) <= 14) { w.hitIds.add(b.id); popBubble(b, w.mult, false, w.expMult || 1.2, false); }
+      }
+      if (w.r >= w.maxR) soundWaves.splice(i, 1);
+    }
+
+    for (let i = groundBands.length - 1; i >= 0; i--) {
+      groundBands[i].life -= dt;
+      if (groundBands[i].life <= 0) groundBands.splice(i, 1);
+    }
+
+    for (let i = toyProjectiles.length - 1; i >= 0; i--) {
+      const p = toyProjectiles[i];
+      if (p.kind === 'giftBomb') {
+        p.vy += 290 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.y >= p.targetY) {
+          if (effects.length < 120) effects.push({ type: 'ring', x: p.x, y: p.y, r: 8, maxR: p.rad, life: 0.28, maxLife: 0.28, color: '#ff6688' });
+          spawnParticles(p.x, p.y, 8, ['#e03c3c', '#ffe055', '#ffffff', '#5ce6f5'], 45, 110, 0.35, 3);
+          popBubblesInRadius(p.x, p.y, p.rad, p.mult, p.expMult || 1.5);
+          toyProjectiles.splice(i, 1);
+        }
+      } else {
+        p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.x < 10 || p.x > playW - 10) {
+          if (p.bounces > 0) { p.bounces--; p.vx *= -1; p.x = Math.max(10, Math.min(playW - 10, p.x)); }
+          else p.life = 0;
+        }
+        if (p.y < 10 || p.y > playH - 10) {
+          if (p.bounces > 0) { p.bounces--; p.vy *= -1; p.y = Math.max(10, Math.min(playH - 10, p.y)); }
+          else p.life = 0;
+        }
+        popBubblesInRadius(p.x, p.y, p.rad, p.mult, p.expMult || 1.5);
+        if (p.life <= 0) toyProjectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = effects.length - 1; i >= 0; i--) {
+      const e = effects[i];
+      e.life -= dt;
+      if (e.type === 'spark') { e.x += e.vx * dt; e.y += e.vy * dt; }
+      if (e.type === 'note') { e.y += e.vy * dt; }
+      if (e.life <= 0) effects.splice(i, 1);
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.life -= dt; f.y -= 26 * dt;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     8. メイン盤面描画
+  ========================================================= */
+  function drawGame() {
+    gctx.imageSmoothingEnabled = false;
+    gctx.save();
+    if (shakeTimer > 0 && state.settings.shakeOn) {
+      gctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
+    }
+
+    gctx.fillStyle = '#12261e';
+    gctx.fillRect(0, 0, playW, playH);
+
+    const tile = 32;
+    gctx.fillStyle = '#152d24';
+    for (let y = 0; y < playH; y += tile) {
+      for (let x = 0; x < playW; x += tile) {
+        if (((x / tile) + (y / tile)) % 2 === 0) gctx.fillRect(x, y, tile, tile);
+      }
+    }
+
+    for (let i = 0; i < groundBands.length; i++) {
+      const gb = groundBands[i];
+      gctx.fillStyle = 'rgba(152, 255, 207, ' + ((gb.life / gb.maxLife) * 0.28).toFixed(2) + ')';
+      gctx.fillRect(Math.floor(gb.x), Math.floor(gb.y), Math.floor(gb.w), Math.floor(gb.h));
+    }
+
+    gctx.strokeStyle = '#0a131f';
+    gctx.lineWidth = 8;
+    gctx.strokeRect(4, 4, playW - 8, playH - 8);
+    gctx.strokeStyle = '#2d4d3e';
+    gctx.lineWidth = 2;
+    gctx.strokeRect(9, 9, playW - 18, playH - 18);
+
+    const hSz = 18;
+    gctx.drawImage(SPRITES.holly, 12, 12, hSz, hSz);
+    gctx.drawImage(SPRITES.holly, playW - 12 - hSz, 12, hSz, hSz);
+    gctx.drawImage(SPRITES.holly, 12, playH - 12 - hSz, hSz, hSz);
+    gctx.drawImage(SPRITES.holly, playW - 12 - hSz, playH - 12 - hSz, hSz, hSz);
+
+    gctx.fillStyle = state.feverActive > 0 ? 'rgba(255, 236, 150, 0.55)' : 'rgba(220, 240, 255, 0.30)';
+    for (let i = 0; i < snowFlakes.length; i++) {
+      const s = snowFlakes[i];
+      gctx.fillRect(Math.floor(s.x * playW), Math.floor(s.y * playH), s.sz, s.sz);
+    }
+
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      const bx = (b.nx * playW) | 0, by = (b.ny * playH) | 0;
+      const spec = BUBBLE_SPECS[b.kind] || BUBBLE_SPECS.normal;
+      if (b.ready) {
+        gctx.drawImage(PRE_BUBBLE[b.kind] || PRE_BUBBLE.normal, bx - spec.radius, by - spec.radius);
+      } else {
+        const remain = b.timer > 0 ? b.timer : 0;
+        if (remain < 0.18) {
+          const puff = 1 - remain / 0.18;
+          const d = spec.radius * 2;
+          const sz = (d * (0.68 + puff * 0.32)) | 0;
+          gctx.globalAlpha = 0.65 + puff * 0.35;
+          gctx.drawImage(PRE_BUBBLE[b.kind] || PRE_BUBBLE.normal, bx - (sz >> 1), by - (sz >> 1), sz, sz);
+          gctx.globalAlpha = 1;
+        } else {
+          const flat = PRE_FLAT[b.kind] || PRE_FLAT.normal;
+          gctx.globalAlpha = 0.78;
+          gctx.drawImage(flat, bx - (flat.width >> 1), by - (flat.height >> 1));
+          gctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    for (let i = 0; i < soundWaves.length; i++) {
+      const w = soundWaves[i];
+      gctx.strokeStyle = w.color;
+      gctx.globalAlpha = Math.max(0.1, 1 - w.r / w.maxR);
+      gctx.lineWidth = 3;
+      gctx.beginPath();
+      gctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+      gctx.stroke();
+    }
+    gctx.globalAlpha = 1;
+
+    const toySizeMult = hasTree('t_toyBig') ? 1.4 : 1.0;
+    for (let i = 0; i < toyEntities.length; i++) {
+      const t = toyEntities[i];
+      const id = t.def.id;
+
+      if (id === 'yarn') {
+        if (t.trail.length > 1) {
+          gctx.strokeStyle = 'rgba(224, 60, 60, 0.75)';
+          gctx.lineWidth = 3;
+          gctx.beginPath();
+          gctx.moveTo(t.trail[0].x, t.trail[0].y);
+          for (let k = 1; k < t.trail.length; k++) gctx.lineTo(t.trail[k].x, t.trail[k].y);
+          gctx.stroke();
+        }
+        const sz = 22 * toySizeMult;
+        gctx.save();
+        gctx.translate(t.x, t.y);
+        gctx.rotate(t.angle);
+        gctx.scale(1 + t.squash * 0.3, 1 - t.squash * 0.25);
+        gctx.drawImage(SPRITES.toy_yarn, -sz / 2, -sz / 2, sz, sz);
+        gctx.restore();
+      } else if (id === 'roller' && t.state === 'roll') {
+        const len = 72 * toySizeMult, thick = 16 * toySizeMult;
+        gctx.save();
+        gctx.translate(t.x, t.y);
+        if (t.dir === 'h') gctx.rotate(Math.PI / 2);
+        gctx.fillStyle = '#141218';
+        gctx.fillRect(-len / 2 - 2, -thick / 2 - 2, len + 4, thick + 4);
+        const stripes = 8, sw = len / stripes, off = Math.floor(t.phase) % 2;
+        for (let s = 0; s < stripes; s++) {
+          gctx.fillStyle = (s + off) % 2 === 0 ? '#e03c3c' : '#ffffff';
+          gctx.fillRect(-len / 2 + s * sw, -thick / 2, sw + 0.5, thick);
+        }
+        gctx.fillStyle = '#ffd24d';
+        gctx.fillRect(-len / 2 - 4, -thick / 2 + 2, 6, thick - 4);
+        gctx.fillRect(len / 2 - 2, -thick / 2 + 2, 6, thick - 4);
+        gctx.restore();
+      } else if (id === 'snowman' && t.state !== 'idle') {
+        const aimP = t.state === 'aim' ? (1 - t.subTimer / 0.36) : 1;
+        gctx.strokeStyle = 'rgba(255, 89, 100, 0.75)';
+        gctx.lineWidth = 2;
+        gctx.beginPath();
+        gctx.arc(t.tx, t.ty, 18 * toySizeMult, 0, Math.PI * 2);
+        gctx.stroke();
+        gctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        gctx.beginPath();
+        gctx.ellipse(t.tx, t.ty + 8, (8 + aimP * 14) * toySizeMult, (4 + aimP * 6) * toySizeMult, 0, 0, Math.PI * 2);
+        gctx.fill();
+        if (t.state === 'drop' || t.state === 'land') {
+          const sz = 30 * toySizeMult;
+          gctx.save();
+          gctx.translate(t.x, t.y);
+          gctx.scale(1 + t.squash * 0.45, 1 - t.squash * 0.35);
+          gctx.drawImage(SPRITES.toy_snowman, -sz / 2, -sz / 2, sz, sz);
+          gctx.restore();
+        }
+      } else if (id === 'bell' && t.state === 'ring') {
+        const sz = 28 * toySizeMult;
+        gctx.save();
+        gctx.translate(t.x, t.y);
+        gctx.rotate(Math.sin(t.phase) * 0.45);
+        gctx.drawImage(SPRITES.toy_bell, -sz / 2, -sz / 2, sz, sz);
+        gctx.restore();
+      } else if (id === 'sleigh' && t.state === 'fly') {
+        const w = 54 * toySizeMult, h = 24 * toySizeMult;
+        gctx.drawImage(SPRITES.toy_sleigh, Math.floor(t.x - w / 2), Math.floor(t.y - h / 2), w, h);
+      } else if (id === 'comet' && t.state === 'slash') {
+        if (t.trail.length > 1) {
+          gctx.strokeStyle = 'rgba(92, 230, 245, 0.65)';
+          gctx.lineWidth = 6 * toySizeMult;
+          gctx.beginPath();
+          gctx.moveTo(t.trail[0].x, t.trail[0].y);
+          for (let k = 1; k < t.trail.length; k++) gctx.lineTo(t.trail[k].x, t.trail[k].y);
+          gctx.stroke();
+          gctx.strokeStyle = 'rgba(255, 224, 85, 0.9)';
+          gctx.lineWidth = 2.5 * toySizeMult;
+          gctx.stroke();
+        }
+        const sz = 26 * toySizeMult;
+        gctx.drawImage(SPRITES.toy_comet, Math.floor(t.x - sz / 2), Math.floor(t.y - sz / 2), sz, sz);
+      } else if (id === 'wreath') {
+        const sz = 32 * toySizeMult;
+        gctx.save();
+        gctx.translate(t.x, t.y);
+        gctx.rotate(t.angle);
+        gctx.drawImage(SPRITES.toy_wreath, -sz / 2, -sz / 2, sz, sz);
+        gctx.restore();
+      } else if (id === 'ginger' && t.state === 'dash') {
+        const sz = 24 * toySizeMult;
+        for (let g = 0; g < t.ghosts.length; g++) {
+          gctx.globalAlpha = ((g + 1) / (t.ghosts.length + 1)) * 0.4;
+          gctx.drawImage(SPRITES.toy_ginger, Math.floor(t.ghosts[g].x - sz / 2), Math.floor(t.ghosts[g].y - sz / 2), sz, sz);
+        }
+        gctx.globalAlpha = 1;
+        gctx.save();
+        gctx.translate(t.x, t.y);
+        gctx.rotate(Math.sin(t.phase) * 0.25);
+        gctx.drawImage(SPRITES.toy_ginger, -sz / 2, -sz / 2, sz, sz);
+        gctx.restore();
+      } else if (id === 'snowdome' && t.state !== 'idle') {
+        const sz = 28 * toySizeMult;
+        if (t.state === 'vortex') {
+          const rad = 94 * toySizeMult;
+          gctx.save();
+          gctx.translate(t.x, t.y);
+          gctx.rotate(t.angle);
+          gctx.strokeStyle = 'rgba(127, 212, 255, 0.45)';
+          gctx.lineWidth = 3;
+          for (let arm = 0; arm < 3; arm++) {
+            gctx.beginPath();
+            gctx.arc(0, 0, rad * (0.4 + arm * 0.28), arm * 2, arm * 2 + 2.4);
+            gctx.stroke();
+          }
+          gctx.restore();
+        }
+        const ox = t.state === 'shake' ? Math.sin(t.phase) * 4 : 0;
+        gctx.drawImage(SPRITES.toy_snowdome, Math.floor(t.x + ox - sz / 2), Math.floor(t.y - sz / 2), sz, sz);
+      } else if (id === 'surprise' && t.state === 'charge') {
+        const p = 1 - t.subTimer / 0.58;
+        const sz = (26 + p * 12) * toySizeMult;
+        const ox = Math.sin(t.phase) * (2 + p * 4);
+        gctx.drawImage(SPRITES.toy_surprise, Math.floor(t.x + ox - sz / 2), Math.floor(t.y - sz / 2), sz, sz);
+      }
+    }
+
+    for (let i = 0; i < toyProjectiles.length; i++) {
+      const p = toyProjectiles[i];
+      if (p.kind === 'giftBomb') gctx.drawImage(SPRITES.rare_gift, Math.floor(p.x - 10), Math.floor(p.y - 10), 20, 20);
+      else if (p.kind === 'miniStar') gctx.drawImage(SPRITES.star, Math.floor(p.x - 7), Math.floor(p.y - 7), 14, 14);
+      else gctx.drawImage(SPRITES.toy_yarn, Math.floor(p.x - 7), Math.floor(p.y - 7), 14, 14);
+    }
+
+    for (let i = 0; i < catEntities.length; i++) {
+      const cat = catEntities[i];
+      const hopY = cat.hopTimer > 0 ? Math.sin((cat.hopTimer / 0.22) * Math.PI) * 8 : 0;
+      const sp = cat.blinkTimer > 0 ? SPRITES.cat_blink : (SPRITES[cat.def.sprite] || SPRITES.cat_helper);
+      gctx.save();
+      gctx.translate(Math.floor(cat.x), Math.floor(cat.y - hopY));
+      if (cat.facing < 0) gctx.scale(-1, 1);
+      gctx.drawImage(sp, -12, -12, 24, 24);
+      gctx.restore();
+    }
+
+    for (let i = 0; i < effects.length; i++) {
+      const e = effects[i];
+      const p = 1 - e.life / e.maxLife;
+      if (e.type === 'pop' || e.type === 'ring') {
+        gctx.strokeStyle = e.color;
+        gctx.globalAlpha = 1 - p;
+        gctx.lineWidth = e.type === 'ring' ? 3 : 2;
+        gctx.beginPath();
+        gctx.arc(e.x, e.y, e.r + (e.maxR - e.r) * p, 0, Math.PI * 2);
+        gctx.stroke();
+        gctx.globalAlpha = 1;
+      } else if (e.type === 'paw') {
+        gctx.globalAlpha = 1 - p;
+        gctx.drawImage(SPRITES.paw, Math.floor(e.x - 8), Math.floor(e.y - 8 - p * 7), 16, 16);
+        gctx.globalAlpha = 1;
+      } else if (e.type === 'note') {
+        gctx.globalAlpha = 1 - p;
+        gctx.drawImage(SPRITES.note, Math.floor(e.x - 7), Math.floor(e.y - 7), 14, 14);
+        gctx.globalAlpha = 1;
+      } else if (e.type === 'spark') {
+        gctx.globalAlpha = 1 - p;
+        gctx.fillStyle = e.color;
+        gctx.fillRect(Math.floor(e.x - 1), Math.floor(e.y - 1), e.sz || 3, e.sz || 3);
+        gctx.globalAlpha = 1;
+      }
+    }
+
+    gctx.textAlign = 'center';
+    for (let i = 0; i < floatTexts.length; i++) {
+      const f = floatTexts[i];
+      gctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      gctx.font = (f.big ? 'bold 14px ' : 'bold 11px ') + 'monospace, sans-serif';
+      gctx.lineWidth = 3;
+      gctx.strokeStyle = '#0e0c12';
+      gctx.strokeText(f.text, Math.floor(f.x), Math.floor(f.y));
+      gctx.fillStyle = f.color;
+      gctx.fillText(f.text, Math.floor(f.x), Math.floor(f.y));
+    }
+    gctx.globalAlpha = 1;
+    gctx.restore();
+  }
+
+  /* =========================================================
+     9. クリスマスツリー型スキルツリー描画＆操作
+  ========================================================= */
+  const treeOverlay = document.getElementById('tree-overlay');
+  const treeCanvas = document.getElementById('tree-canvas');
+  const tctx = treeCanvas.getContext('2d');
+  const treeWrap = document.getElementById('tree-canvas-wrap');
+
+  let treeW = 640, treeH = 480, treeZoom = 1.0, treePanX = 0, treePanY = 0;
+  let treeDragging = false, treeDragStartX = 0, treeDragStartY = 0;
+  let selectedNodeId = 't_root', hoveredNodeId = null;
+
+  const TREE_STARS = [];
+  for (let i = 0; i < 42; i++) TREE_STARS.push({ x: Math.random(), y: Math.random() * 0.72, phase: Math.random() * 6.28 });
+
+  function isNodeUnlockable(node) {
+    if (hasTree(node.id) && !node.isPrestige) return false;
+    if (node.isStarSkill) return state.prestiges > 0 && state.stars >= node.cost;
+    return node.req.every(r => hasTree(r)) && state.expCoins >= node.cost;
+  }
+
+  function getTreeNodeScreenPos(node) {
+    return {
+      x: treeW / 2 + treePanX + (node.x - 0.5) * 760 * treeZoom,
+      y: treeH / 2 + treePanY + (node.y - 0.5) * 720 * treeZoom
+    };
+  }
+
+  function drawTreeCanvas(timeSec) {
+    if (!treeOverlay.classList.contains('open')) return;
+    tctx.imageSmoothingEnabled = false;
+
+    const grad = tctx.createLinearGradient(0, 0, 0, treeH);
+    grad.addColorStop(0, '#070f20');
+    grad.addColorStop(0.7, '#0f203b');
+    grad.addColorStop(1, '#1a304d');
+    tctx.fillStyle = grad;
+    tctx.fillRect(0, 0, treeW, treeH);
+
+    for (let i = 0; i < TREE_STARS.length; i++) {
+      const s = TREE_STARS[i];
+      const a = 0.35 + 0.65 * Math.abs(Math.sin(timeSec * 2 + s.phase));
+      tctx.fillStyle = 'rgba(255, 245, 190, ' + a.toFixed(2) + ')';
+      tctx.fillRect(Math.floor(s.x * treeW), Math.floor(s.y * treeH), 3, 3);
+    }
+
+    const cx = treeW / 2 + treePanX, cy = treeH / 2 + treePanY, z = treeZoom;
+
+    tctx.fillStyle = '#d9eeff';
+    tctx.beginPath();
+    tctx.ellipse(cx, cy + 345 * z, 420 * z, 95 * z, 0, 0, Math.PI * 2);
+    tctx.fill();
+
+    tctx.fillStyle = '#5c361e';
+    tctx.fillRect(cx - 34 * z, cy + 255 * z, 68 * z, 75 * z);
+
+    const tiers = [
+      { yTop: -245, yBot: -115, halfW: 95 },
+      { yTop: -155, yBot: -15,  halfW: 155 },
+      { yTop: -55,  yBot: 95,   halfW: 215 },
+      { yTop: 45,   yBot: 195,  halfW: 270 },
+      { yTop: 135,  yBot: 275,  halfW: 325 }
+    ];
+    tiers.forEach((tr, idx) => {
+      tctx.fillStyle = idx % 2 === 0 ? '#185432' : '#1e663d';
+      tctx.beginPath();
+      tctx.moveTo(cx, cy + tr.yTop * z);
+      tctx.lineTo(cx - tr.halfW * z, cy + tr.yBot * z);
+      tctx.lineTo(cx + tr.halfW * z, cy + tr.yBot * z);
+      tctx.closePath();
+      tctx.fill();
+      tctx.strokeStyle = '#0e331e';
+      tctx.lineWidth = Math.max(2, 3 * z);
+      tctx.stroke();
+
+      tctx.fillStyle = '#eaf6ff';
+      tctx.fillRect(cx - tr.halfW * z, cy + (tr.yBot - 6) * z, 24 * z, 8 * z);
+      tctx.fillRect(cx + (tr.halfW - 24) * z, cy + (tr.yBot - 6) * z, 24 * z, 8 * z);
+    });
+
+    const bulbCols = ['#ff5964', '#ffe055', '#5ce6f5', '#ff85c0', '#7dff9b'];
+    for (let row = 0; row < 4; row++) {
+      const gy = (-80 + row * 95) * z;
+      const gw = (95 + row * 58) * z;
+      tctx.strokeStyle = '#e8b93c';
+      tctx.lineWidth = Math.max(2, 3 * z);
+      tctx.beginPath();
+      tctx.moveTo(cx - gw, cy + gy);
+      tctx.quadraticCurveTo(cx, cy + gy + 32 * z, cx + gw, cy + gy);
+      tctx.stroke();
+
+      for (let b = 0; b <= 6; b++) {
+        const u = b / 6;
+        const bx = cx - gw + gw * 2 * u;
+        const by = cy + gy + Math.sin(u * Math.PI) * 18 * z;
+        tctx.fillStyle = bulbCols[(b + row) % bulbCols.length];
+        tctx.globalAlpha = Math.floor(timeSec * 3 + b + row) % 2 === 0 ? 1.0 : 0.4;
+        tctx.fillRect(bx - 4 * z, by - 4 * z, 8 * z, 8 * z);
+      }
+      tctx.globalAlpha = 1;
+    }
+
+    tctx.drawImage(SPRITES.ribbon, cx - 18 * z, cy - 235 * z, 36 * z, 36 * z);
+    tctx.drawImage(SPRITES.sock, cx - 125 * z, cy + 75 * z, 28 * z, 28 * z);
+    tctx.drawImage(SPRITES.sock, cx + 100 * z, cy + 165 * z, 28 * z, 28 * z);
+    tctx.drawImage(SPRITES.rare_gift, cx - 150 * z, cy + 260 * z, 36 * z, 36 * z);
+    tctx.drawImage(SPRITES.toy_surprise, cx - 110 * z, cy + 272 * z, 32 * z, 32 * z);
+    tctx.drawImage(SPRITES.rare_gift, cx + 110 * z, cy + 264 * z, 34 * z, 34 * z);
+    tctx.drawImage(SPRITES.toy_snowman, cx - 220 * z, cy + 255 * z, 44 * z, 44 * z);
+    tctx.drawImage(SPRITES.cat_helper, cx + 165 * z, cy + 266 * z, 38 * z, 38 * z);
+    tctx.drawImage(SPRITES.cat_santa, cx + 210 * z, cy + 268 * z, 38 * z, 38 * z);
+
+    TREE_NODES.forEach(node => {
+      const p1 = getTreeNodeScreenPos(node);
+      node.req.forEach(reqId => {
+        const reqNode = TREE_NODES.find(n => n.id === reqId);
+        if (!reqNode) return;
+        const p2 = getTreeNodeScreenPos(reqNode);
+        const lit = hasTree(node.id) || (hasTree(reqId) && isNodeUnlockable(node));
+        tctx.strokeStyle = lit ? '#ffd24d' : 'rgba(180, 210, 235, 0.35)';
+        tctx.lineWidth = Math.max(2, (lit ? 4 : 2.5) * z);
+        tctx.beginPath();
+        tctx.moveTo(p2.x, p2.y);
+        tctx.lineTo(p1.x, p1.y);
+        tctx.stroke();
+      });
+    });
+
+    TREE_NODES.forEach(node => {
+      const p = getTreeNodeScreenPos(node);
+      const unlocked = hasTree(node.id);
+      const canBuy = isNodeUnlockable(node);
+      const isSel = selectedNodeId === node.id || hoveredNodeId === node.id;
+      const rad = (node.isPrestige ? 26 : 20) * z;
+
+      if (canBuy) {
+        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 5);
+        tctx.strokeStyle = node.isStarSkill
+          ? 'rgba(255, 133, 192, ' + (0.5 + pulse * 0.5).toFixed(2) + ')'
+          : 'rgba(125, 255, 155, ' + (0.5 + pulse * 0.5).toFixed(2) + ')';
+        tctx.lineWidth = Math.max(3, 5 * z);
+        tctx.beginPath();
+        tctx.arc(p.x, p.y, rad + 5 * z, 0, Math.PI * 2);
+        tctx.stroke();
+      }
+
+      tctx.fillStyle = unlocked ? '#3e2912' : (canBuy ? '#213c2e' : '#152030');
+      tctx.beginPath();
+      tctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      tctx.fill();
+
+      tctx.strokeStyle = isSel ? '#ffffff' : (unlocked ? '#ffd24d' : (canBuy ? '#7dff9b' : '#586d85'));
+      tctx.lineWidth = Math.max(2, (isSel ? 4 : 3) * z);
+      tctx.stroke();
+
+      const iconSz = rad * 1.35;
+      tctx.globalAlpha = (unlocked || canBuy) ? 1.0 : 0.55;
+      tctx.drawImage(SPRITES[node.icon] || SPRITES.star, p.x - iconSz / 2, p.y - iconSz / 2, iconSz, iconSz);
+      tctx.globalAlpha = 1;
+    });
+  }
+
+  function updateTreeDetailPanel() {
+    const node = TREE_NODES.find(n => n.id === (hoveredNodeId || selectedNodeId)) || TREE_NODES[0];
+    document.getElementById('tree-detail-icon').src = getIconUrl(node.icon);
+    document.getElementById('tree-detail-name').textContent = node.name;
+    document.getElementById('tree-detail-desc').textContent = node.desc;
+    const btn = document.getElementById('btn-unlock-node');
+    const reqEl = document.getElementById('tree-detail-req');
+
+    if (hasTree(node.id) && !node.isPrestige) {
+      reqEl.textContent = 'ステータス: 解放済み';
+      btn.textContent = '解放済み';
+      btn.disabled = true;
+    } else if (node.isStarSkill) {
+      reqEl.textContent = '必要: 星のひかり ' + node.cost + '（転生1回以上で解放可）';
+      btn.textContent = '星のひかり ' + node.cost + ' で解放';
+      btn.disabled = !isNodeUnlockable(node);
+    } else if (node.isPrestige) {
+      const gainStars = Math.max(1, Math.floor(1 + state.expLevel / 8));
+      reqEl.textContent = '必要: けいけんちコイン ' + node.cost + ' / 獲得予定: 星のひかり +' + gainStars;
+      btn.textContent = '聖夜のひきつぎ（転生）';
+      btn.disabled = !isNodeUnlockable(node);
+    } else {
+      reqEl.textContent = '必要: けいけんちコイン ' + node.cost;
+      btn.textContent = 'けいけんちコイン ' + node.cost + ' で解放';
+      btn.disabled = !isNodeUnlockable(node);
+    }
+  }
+
+  function unlockSelectedNode() {
+    const node = TREE_NODES.find(n => n.id === selectedNodeId);
+    if (!node || !isNodeUnlockable(node)) return;
+    ensureAudio();
+
+    if (node.isPrestige) {
+      const gainStars = Math.max(1, Math.floor(1 + state.expLevel / 8));
+      openModal(
+        '聖夜のひきつぎ（転生）',
+        '盤面・ショップ・通常スキルをリセットする代わりに「星のひかり +' + gainStars + '」を獲得します。ずかん・じっせき・スタースキルは引き継がれます。実行しますか？',
+        () => {
+          state.expCoins -= node.cost;
+          state.stars += gainStars;
+          state.prestiges += 1;
+          state.coins = 0; state.exp = 0; state.expLevel = 0; state.expNeed = 95;
+          state.feverCharge = 0; state.feverActive = 0;
+          BASIC_DEFS.forEach(d => { state.basic[d.id] = 0; });
+          RARE_SHOP_DEFS.forEach(d => { state.rareShop[d.id] = 0; });
+          CAT_DEFS.forEach(d => { state.cats[d.id] = 0; });
+          TOY_DEFS.forEach(d => { state.toys[d.id] = 0; });
+          const kept = {};
+          TREE_NODES.forEach(n => { if (n.isStarSkill && state.tree[n.id]) kept[n.id] = true; });
+          state.tree = kept;
+          if (hasTree('s_inherit')) { state.basic.count = 40; state.cats.helper = 4; }
+          bubbles = []; toyProjectiles = []; soundWaves = []; groundBands = [];
+          syncBubblesFromState(); syncCatEntities(); syncToyEntities();
+          playChimeSound('ach');
+          showToast('聖夜のひきつぎ完了！星のひかり +' + gainStars, 'star');
+          updateAllUI(); saveGame();
+        }
+      );
+      return;
+    }
+
+    if (node.isStarSkill) state.stars -= node.cost;
+    else state.expCoins -= node.cost;
+    state.tree[node.id] = true;
+    playChimeSound('skill');
+    showToast('スキル解放: ' + node.name, node.icon);
+    syncToyEntities(); updateAllUI(); saveGame();
+  }
+
+  function findTreeNodeAt(mx, my) {
+    for (let i = TREE_NODES.length - 1; i >= 0; i--) {
+      const n = TREE_NODES[i];
+      const p = getTreeNodeScreenPos(n);
+      if (Math.hypot(mx - p.x, my - p.y) <= (n.isPrestige ? 28 : 22) * treeZoom) return n;
+    }
+    return null;
+  }
+
+  treeCanvas.addEventListener('pointerdown', (e) => {
+    const rect = treeCanvas.getBoundingClientRect();
+    const hit = findTreeNodeAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit) { selectedNodeId = hit.id; updateTreeDetailPanel(); return; }
+    treeDragging = true;
+    treeDragStartX = e.clientX - treePanX;
+    treeDragStartY = e.clientY - treePanY;
+  });
+  treeCanvas.addEventListener('pointermove', (e) => {
+    const rect = treeCanvas.getBoundingClientRect();
+    if (treeDragging) { treePanX = e.clientX - treeDragStartX; treePanY = e.clientY - treeDragStartY; return; }
+    const hit = findTreeNodeAt(e.clientX - rect.left, e.clientY - rect.top);
+    const nextH = hit ? hit.id : null;
+    if (nextH !== hoveredNodeId) { hoveredNodeId = nextH; updateTreeDetailPanel(); }
+  });
+  window.addEventListener('pointerup', () => { treeDragging = false; });
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => { treeZoom = Math.min(1.6, +(treeZoom + 0.15).toFixed(2)); });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => { treeZoom = Math.max(0.65, +(treeZoom - 0.15).toFixed(2)); });
+  document.getElementById('btn-zoom-reset').addEventListener('click', () => { treeZoom = 1.0; treePanX = 0; treePanY = 0; });
+  document.getElementById('btn-unlock-node').addEventListener('click', unlockSelectedNode);
+  document.getElementById('btn-close-tree').addEventListener('click', () => { treeOverlay.classList.remove('open'); });
+  document.getElementById('btn-open-tree-side').addEventListener('click', () => {
+    treeOverlay.classList.add('open'); syncCanvasSizes(); updateTreeDetailPanel();
+  });
+
+  /* =========================================================
+     10. UI・ショップ・ずかん・じっせき・せってい
+  ========================================================= */
+  let currentShopSub = 'basic', buyQty = 1, modalCallback = null;
+
+  function openModal(title, msg, onOk) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-msg').textContent = msg;
+    modalCallback = onOk;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  document.getElementById('modal-cancel').addEventListener('click', () => {
+    document.getElementById('modal-backdrop').classList.remove('open'); modalCallback = null;
+  });
+  document.getElementById('modal-ok').addEventListener('click', () => {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    const cb = modalCallback; modalCallback = null;
+    if (cb) cb();
+  });
+
+  function showToast(text, iconKey) {
+    const area = document.getElementById('toast-area');
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.innerHTML = '<img src="' + getIconUrl(iconKey || 'star') + '" alt=""><span>' + text + '</span>';
+    area.appendChild(div);
+    setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 2800);
+  }
+
+  function renderShop() {
+    const list = document.getElementById('shop-list');
+    list.innerHTML = '';
+    const totalB = totalBoardBubbles(state);
+    const remainBoard = Math.max(0, MAX_BOARD_BUBBLES - totalB);
+    document.getElementById('shop-summary').textContent = '盤面プチ: ' + totalB + ' / ' + MAX_BOARD_BUBBLES;
+
+    const defs = currentShopSub === 'basic' ? BASIC_DEFS :
+                 currentShopSub === 'rare' ? RARE_SHOP_DEFS :
+                 currentShopSub === 'cats' ? CAT_DEFS : TOY_DEFS;
+    const store = currentShopSub === 'basic' ? state.basic :
+                  currentShopSub === 'rare' ? state.rareShop :
+                  currentShopSub === 'cats' ? state.cats : state.toys;
+
+    defs.forEach(def => {
+      const lv = store[def.id] || 0;
+      const max = def.max || 999;
+      let capRemain = Math.max(0, max - lv);
+      if ((currentShopSub === 'basic' && def.id === 'count') || currentShopSub === 'rare') {
+        capRemain = Math.min(capRemain, remainBoard);
+      }
+      const qty = Math.min(buyQty, capRemain);
+      const isMax = qty <= 0;
+      const cost = isMax ? 0 : getItemCost(def.baseCost, def.scale, lv, qty);
+      const canBuy = !isMax && state.coins >= cost;
+      const iconKey = def.icon || def.sprite;
+
+      const card = document.createElement('div');
+      card.className = 'shop-card' + (canBuy ? ' can-buy' : '');
+      card.innerHTML =
+        '<div class="shop-icon-box"><img src="' + getIconUrl(iconKey) + '" alt=""></div>' +
+        '<div class="shop-info">' +
+          '<div class="shop-head"><span class="shop-name">' + def.name + '</span><span class="shop-lv">Lv.' + lv + '</span></div>' +
+          '<div class="shop-desc">' + def.desc + '</div>' +
+        '</div>' +
+        '<button class="buy-btn ' + (canBuy ? 'ready' : '') + '" type="button">' +
+          '<span>' + (isMax ? 'MAX' : '+' + qty + '購入') + '</span>' +
+          (isMax ? '' : '<span class="buy-cost"><img src="' + getIconUrl('coin') + '" alt="">' + fmt(cost) + '</span>') +
+        '</button>';
+
+      card.querySelector('.buy-btn').addEventListener('click', () => {
+        ensureAudio();
+        if (!canBuy) return;
+        state.coins -= cost;
+        store[def.id] = lv + qty;
+        if (currentShopSub === 'basic' && def.id === 'count') syncBubblesFromState();
+        if (currentShopSub === 'rare') {
+          if (!state.dex.rares[def.id]) {
+            state.dex.rares[def.id] = true;
+            showToast('ずかん登録: ' + BUBBLE_SPECS[def.id].name, def.sprite);
+          }
+          syncBubblesFromState();
+        }
+        if (currentShopSub === 'cats') {
+          if (!state.dex.cats[def.id]) {
+            state.dex.cats[def.id] = true;
+            showToast('ずかん登録: ' + def.name, def.sprite);
+          }
+          syncCatEntities();
+        }
+        if (currentShopSub === 'toys') {
+          if (!state.dex.toys[def.id]) {
+            state.dex.toys[def.id] = true;
+            showToast('ずかん登録: ' + def.name, def.sprite);
+          }
+          syncToyEntities();
+        }
+        playChimeSound('buy');
+        updateAllUI();
+        saveGame();
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function renderDex() {
+    const b = getDexBonus();
+    document.getElementById('dex-bonus-text').innerHTML =
+      '発見合計: ' + b.total + ' / ' + b.max + '（コイン +' + Math.round(b.coin * 100) + '% / EXP +' + Math.round(b.exp * 100) + '%）<br>' +
+      'プチプチ ' + b.rCount + '/5 ・ みけねこ ' + b.cCount + '/5 ・ おどうぐ ' + b.tCount + '/10';
+
+    const bubbleDefs = ['normal', 'gold', 'star', 'rainbow', 'gift'].map(k => ({ id: k, name: BUBBLE_SPECS[k].name, sprite: BUBBLE_SPECS[k].sprite }));
+    const fill = (id, defs, map) => {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      defs.forEach(d => {
+        const ok = !!map[d.id];
+        const div = document.createElement('div');
+        div.className = 'dex-item ' + (ok ? 'unlocked' : 'locked');
+        div.innerHTML = '<img src="' + getIconUrl(d.sprite) + '" alt=""><div><strong>' + (ok ? d.name : '？？？') + '</strong></div>';
+        el.appendChild(div);
+      });
+    };
+    fill('dex-rares', bubbleDefs, state.dex.rares);
+    fill('dex-cats', CAT_DEFS, state.dex.cats);
+    fill('dex-toys', TOY_DEFS, state.dex.toys);
+  }
+
+  function renderAch() {
+    const b = getAchBonus();
+    document.getElementById('ach-bonus-text').textContent =
+      '達成: ' + b.count + ' / ' + b.max + '（コイン +' + Math.round(b.coin * 100) + '% / EXP +' + Math.round(b.exp * 100) + '%）';
+    const list = document.getElementById('ach-list');
+    list.innerHTML = '';
+    ACH_DEFS.forEach(a => {
+      const done = !!state.ach[a.id];
+      const div = document.createElement('div');
+      div.className = 'ach-card' + (done ? ' done' : '');
+      const bStr = [];
+      if (a.bonus.coin > 0) bStr.push('コイン+' + Math.round(a.bonus.coin * 100) + '%');
+      if (a.bonus.exp > 0) bStr.push('EXP+' + Math.round(a.bonus.exp * 100) + '%');
+      div.innerHTML =
+        '<img src="' + getIconUrl(a.icon) + '" alt="">' +
+        '<div style="flex:1; min-width:0;">' +
+          '<div style="font-size:12px; font-weight:bold; color:' + (done ? 'var(--gold)' : 'var(--text-sub)') + ';">' + a.name + '</div>' +
+          '<div style="font-size:10px; color:var(--text-sub);">' + a.desc + '（' + bStr.join(' / ') + '）</div>' +
+        '</div>';
+      list.appendChild(div);
+    });
+  }
+
+  function checkAchievements() {
+    let changed = false;
+    ACH_DEFS.forEach(a => {
+      if (!state.ach[a.id] && a.check(state)) {
+        state.ach[a.id] = true;
+        changed = true;
+        playChimeSound('ach');
+        showToast('じっせき達成: ' + a.name, a.icon);
+      }
+    });
+    if (changed && document.getElementById('panel-ach').classList.contains('active')) renderAch();
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-coins').textContent = fmt(state.coins);
+    document.getElementById('hud-exp-coins').textContent = fmt(state.expCoins);
+    document.getElementById('hud-stars').textContent = fmt(state.stars);
+    document.getElementById('hud-star-pill').style.display = (state.prestiges > 0 || state.stars > 0) ? 'inline-flex' : 'none';
+    document.getElementById('hud-exp-text').textContent = fmt(state.exp) + ' / ' + fmt(state.expNeed);
+    document.getElementById('hud-exp-fill').style.width = Math.min(100, (state.exp / state.expNeed) * 100) + '%';
+
+    const nowMs = performance.now(), cut = nowMs - 3000;
+    while (recentPops.length > 0 && recentPops[0] < cut) recentPops.shift();
+    while (recentCoins.length > 0 && recentCoins[0].t < cut) recentCoins.shift();
+    const pps = recentPops.length / 3;
+    const cps = recentCoins.reduce((a, b) => a + b.c, 0) / 3;
+    if (pps > state.stats.maxPps) state.stats.maxPps = pps;
+
+    document.getElementById('hud-pps').textContent = pps.toFixed(1);
+    document.getElementById('hud-cps').textContent = fmt(cps);
+
+    const fw = document.getElementById('fever-wrap');
+    if (hasTree('t_fever')) {
+      fw.classList.add('show');
+      if (state.feverActive > 0) {
+        fw.classList.add('active');
+        document.getElementById('fever-label').textContent = '聖夜のプチプチ祭り ' + state.feverActive.toFixed(1) + 's';
+        document.getElementById('fever-fill').style.width = (state.feverActive / 12) * 100 + '%';
+      } else {
+        fw.classList.remove('active');
+        document.getElementById('fever-label').textContent = '聖夜のプチプチ祭り';
+        document.getElementById('fever-fill').style.width = Math.min(100, state.feverCharge) + '%';
+      }
+    } else {
+      fw.classList.remove('show');
+    }
+
+    const unlockedCount = TREE_NODES.filter(n => hasTree(n.id)).length;
+    document.getElementById('tree-top-exp').textContent = fmt(state.expCoins);
+    document.getElementById('tree-top-star').textContent = fmt(state.stars);
+    document.getElementById('tree-side-exp').textContent = fmt(state.expCoins);
+    document.getElementById('tree-side-star').textContent = fmt(state.stars);
+    document.getElementById('tree-side-count').textContent = unlockedCount + ' / ' + TREE_NODES.length;
+
+    document.getElementById('stats-text').innerHTML =
+      '累計ポップ数: ' + fmt(state.stats.totalPops) + '<br>' +
+      '累計獲得コイン: ' + fmt(state.stats.totalCoins) + '<br>' +
+      '最大秒間ポップ: ' + state.stats.maxPps.toFixed(1) + '<br>' +
+      '転生回数: ' + state.prestiges + ' 回';
+  }
+
+  function updateSoundUI() {
+    const anyOn = state.settings.bgmOn || state.settings.seOn;
+    document.getElementById('ico-sound').src = getIconUrl(anyOn ? 'soundOn' : 'soundOff');
+    document.getElementById('txt-sound').textContent = anyOn ? 'ON' : 'OFF';
+    document.getElementById('btn-toggle-bgm').textContent = state.settings.bgmOn ? 'ON' : 'OFF';
+    document.getElementById('btn-toggle-se').textContent = state.settings.seOn ? 'ON' : 'OFF';
+    document.getElementById('btn-toggle-shake').textContent = state.settings.shakeOn ? 'ON' : 'OFF';
+    document.getElementById('range-bgm').value = state.settings.bgmVol;
+    document.getElementById('range-se').value = state.settings.seVol;
+    updateAudioGains();
+    updateAudioStatusText();
+  }
+
+  function updateAllUI() {
+    updateHUD(); renderShop(); renderDex(); renderAch(); updateTreeDetailPanel(); updateSoundUI();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      if (tab === 'tree') { treeOverlay.classList.add('open'); syncCanvasSizes(); updateTreeDetailPanel(); }
+      else treeOverlay.classList.remove('open');
+      if (tab === 'shop') renderShop();
+      if (tab === 'dex') renderDex();
+      if (tab === 'ach') renderAch();
+    });
+  });
+
+  document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentShopSub = btn.dataset.sub;
+      document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderShop();
+    });
+  });
+
+  document.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      buyQty = parseInt(btn.dataset.qty, 10) || 1;
+      document.querySelectorAll('.qty-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderShop();
+    });
+  });
+
+  document.getElementById('btn-sound-quick').addEventListener('click', () => {
+    ensureAudio();
+    const next = !(state.settings.bgmOn || state.settings.seOn);
+    state.settings.bgmOn = next; state.settings.seOn = next;
+    updateSoundUI(); saveGame();
+  });
+  document.getElementById('btn-toggle-bgm').addEventListener('click', () => {
+    ensureAudio(); state.settings.bgmOn = !state.settings.bgmOn; updateSoundUI(); saveGame();
+  });
+  document.getElementById('btn-toggle-se').addEventListener('click', () => {
+    ensureAudio(); state.settings.seOn = !state.settings.seOn; updateSoundUI(); saveGame();
+  });
+  document.getElementById('btn-toggle-shake').addEventListener('click', () => {
+    state.settings.shakeOn = !state.settings.shakeOn; updateSoundUI(); saveGame();
+  });
+  document.getElementById('btn-test-pop').addEventListener('click', () => {
+    ensureAudio(); playPopSound(true);
+  });
+  document.getElementById('btn-test-exp').addEventListener('click', () => {
+    ensureAudio(); playExpLevelUpSound();
+  });
+  document.getElementById('range-bgm').addEventListener('input', (e) => { state.settings.bgmVol = parseInt(e.target.value, 10); updateAudioGains(); saveGame(); });
+  document.getElementById('range-se').addEventListener('input', (e) => { state.settings.seVol = parseInt(e.target.value, 10); updateAudioGains(); saveGame(); });
+  document.getElementById('btn-manual-save').addEventListener('click', () => { saveGame(); showToast('セーブしました！', 'coin'); });
+  document.getElementById('btn-reset-save').addEventListener('click', () => {
+    openModal(
+      'データ初期化のかくにん',
+      'すべての進行状況・ずかん・じっせき・星のひかりを完全に消去して最初からやり直します。本当によろしいですか？',
+      () => {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        state = createDefaultState();
+        bubbles = []; catEntities = []; toyEntities = []; effects = []; floatTexts = [];
+        toyProjectiles = []; soundWaves = []; groundBands = [];
+        syncBubblesFromState(); syncCatEntities(); syncToyEntities();
+        updateAllUI(); showToast('データを初期化しました', 'bubble');
+      }
+    );
+  });
+
+  /* =========================================================
+     11. 確実なCanvas自動サイズ同期＆メインループ
+  ========================================================= */
+  function syncCanvasSizes() {
+    const bw = Math.max(200, Math.floor(boardWrap.clientWidth || 640));
+    const bh = Math.max(200, Math.floor(boardWrap.clientHeight || 480));
+    if (gameCanvas.width !== bw || gameCanvas.height !== bh) {
+      gameCanvas.width = bw; gameCanvas.height = bh;
+      playW = bw; playH = bh;
+    }
+    if (treeOverlay.classList.contains('open')) {
+      const tw = Math.max(200, Math.floor(treeWrap.clientWidth || 640));
+      const th = Math.max(200, Math.floor(treeWrap.clientHeight || 480));
+      if (treeCanvas.width !== tw || treeCanvas.height !== th) {
+        treeCanvas.width = tw; treeCanvas.height = th;
+        treeW = tw; treeH = th;
+      }
+    }
+  }
+
+  let lastTime = 0, uiAccum = 0;
+
+  function mainLoop(now) {
+    syncCanvasSizes();
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    updateSim(dt);
+    drawGame();
+    drawTreeCanvas(now / 1000);
+
+    uiAccum += dt;
+    if (uiAccum >= 0.25) {
+      uiAccum = 0;
+      checkAchievements();
+      updateHUD();
+      if (document.getElementById('panel-shop').classList.contains('active')) renderShop();
+      if (treeOverlay.classList.contains('open')) updateTreeDetailPanel();
+    }
+    requestAnimationFrame(mainLoop);
+  }
+
+  function boot() {
+    document.getElementById('ico-hud-coin').src = getIconUrl('coin');
+    document.getElementById('ico-hud-exp').src = getIconUrl('expCoin');
+    document.getElementById('ico-hud-star').src = getIconUrl('star');
+    document.getElementById('ico-tree-exp').src = getIconUrl('expCoin');
+    document.getElementById('ico-tree-star').src = getIconUrl('star');
+    document.getElementById('ico-tab-shop').src = getIconUrl('tabShop');
+    document.getElementById('ico-tab-tree').src = getIconUrl('tabTree');
+    document.getElementById('ico-tab-dex').src = getIconUrl('tabDex');
+    document.getElementById('ico-tab-ach').src = getIconUrl('tabAch');
+    document.getElementById('ico-tab-set').src = getIconUrl('tabSet');
+
+    loadGame();
+    syncCanvasSizes();
+    syncBubblesFromState();
+    syncCatEntities();
+    syncToyEntities();
+    updateAllUI();
+    drawGame();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => { syncCanvasSizes(); drawGame(); });
+      ro.observe(boardWrap);
+    }
+    window.addEventListener('resize', () => { syncCanvasSizes(); drawGame(); });
+    setTimeout(() => { syncCanvasSizes(); drawGame(); }, 80);
+    setTimeout(() => { syncCanvasSizes(); drawGame(); }, 250);
+    setInterval(saveGame, 5000);
+
+    lastTime = performance.now();
+    requestAnimationFrame(mainLoop);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+  window.addEventListener('load', () => { syncCanvasSizes(); drawGame(); });
+})();
+</script>
+</body>
+</html>
