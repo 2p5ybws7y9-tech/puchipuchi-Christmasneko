@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>みけねことクリスマスのプチプチ</title>
 <style>
   :root {
@@ -30,6 +30,7 @@
     margin: 0;
     padding: 0;
     width: 100%;
+    height: 100vh;
     height: 100dvh;
     overflow: hidden;
     background: var(--bg-night);
@@ -46,7 +47,7 @@
   #app {
     display: flex;
     width: 100%;
-    height: 100dvh;
+    height: 100%;
     overflow: hidden;
   }
 
@@ -283,7 +284,10 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 8px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    padding: 8px 8px calc(28px + env(safe-area-inset-bottom, 0px)) 8px;
   }
 
   .tab-panel { display: none; }
@@ -531,17 +535,80 @@
   #modal-msg { font-size: 12px; line-height: 1.5; color: var(--cream); margin-bottom: 14px; }
   #modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
-  @media (max-width: 760px) {
+  /* スマホ縦画面：上46%＝盤面 / 下54%＝おみせ（余白スリム化） */
+  @media (max-width: 760px) and (orientation: portrait) {
     #app { flex-direction: column; }
-    #left-pane { flex: 1 1 56%; width: 100%; }
+    #left-pane {
+      flex: 0 0 46%;
+      height: auto;
+      min-height: 0;
+      width: 100%;
+    }
+    #hud-bar {
+      gap: 5px;
+      padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 8px;
+    }
+    .hud-pill { padding: 2px 6px; font-size: 11px; }
+    .hud-rate { font-size: 10px; }
+    #board-wrap { min-height: 0; }
     #right-pane {
-      flex: 0 0 44%;
+      flex: 1 1 54%;
+      height: auto;
+      min-height: 0;
       width: 100%;
       min-width: 0;
       max-width: none;
       border-left: none;
       border-top: 4px solid var(--wood-border);
     }
+    .stall-roof { height: 12px; }
+    .main-tabs { padding: 4px; }
+    .tab-btn { padding: 4px 2px; font-size: 9px; }
+    #tree-overlay { position: fixed; inset: 0; z-index: 50; }
+    #tree-topbar { padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 8px; }
+    #tree-canvas-wrap { min-height: 0; }
+    #tree-detail-panel {
+      flex-wrap: wrap;
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px;
+    }
+  }
+
+  /* スマホ横画面（画面が低い端末）：左右2段のまま両方表示 */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #app { flex-direction: row; }
+    #left-pane {
+      flex: 1 1 auto;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+    #hud-bar {
+      gap: 4px;
+      padding: 4px 6px 4px calc(6px + env(safe-area-inset-left, 0px));
+    }
+    .hud-pill { padding: 2px 6px; font-size: 11px; }
+    .hud-rate { font-size: 10px; }
+    #board-wrap { min-height: 0; }
+    #right-pane {
+      flex: 0 0 280px;
+      min-width: 250px;
+      max-width: 48%;
+      height: 100%;
+      min-height: 0;
+      border-left: 4px solid var(--wood-border);
+      border-top: none;
+    }
+    .stall-roof { height: 10px; }
+    .main-tabs { padding: 3px; }
+    .tab-btn { padding: 3px 1px; font-size: 9px; }
+    .tab-btn img { width: 14px; height: 14px; }
+    #sidebar-body {
+      padding: 6px calc(6px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 6px;
+    }
+    #tree-overlay { position: fixed; inset: 0; z-index: 50; }
+    #tree-topbar { padding: 4px 8px; }
+    #tree-canvas-wrap { min-height: 0; }
+    #tree-detail-panel { padding: 6px 10px; }
   }
 </style>
 </head>
@@ -1255,6 +1322,9 @@
 
   function unlockAudio() {
     try {
+      if ('audioSession' in navigator) {
+        try { navigator.audioSession.type = 'playback'; } catch (e) {}
+      }
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
@@ -2883,6 +2953,7 @@
      10. UI・ショップ・ずかん・じっせき・せってい
   ========================================================= */
   let currentShopSub = 'basic', buyQty = 1, modalCallback = null;
+  let renderedShopSub = '';
 
   function openModal(title, msg, onOk) {
     document.getElementById('modal-title').textContent = title;
@@ -2909,78 +2980,101 @@
     setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 2800);
   }
 
+  function getShopMeta(sub, def) {
+    const store = sub === 'basic' ? state.basic :
+                  sub === 'rare' ? state.rareShop :
+                  sub === 'cats' ? state.cats : state.toys;
+    const lv = store[def.id] || 0;
+    const max = def.max || 999;
+    const remainBoard = Math.max(0, MAX_BOARD_BUBBLES - totalBoardBubbles(state));
+    let capRemain = Math.max(0, max - lv);
+    if ((sub === 'basic' && def.id === 'count') || sub === 'rare') {
+      capRemain = Math.min(capRemain, remainBoard);
+    }
+    const qty = Math.min(buyQty, capRemain);
+    const isMax = qty <= 0;
+    const cost = isMax ? 0 : getItemCost(def.baseCost, def.scale, lv, qty);
+    const canBuy = !isMax && state.coins >= cost;
+    return { store, lv, qty, isMax, cost, canBuy };
+  }
+
   function renderShop() {
     const list = document.getElementById('shop-list');
-    list.innerHTML = '';
+    const sub = currentShopSub;
+    const defs = sub === 'basic' ? BASIC_DEFS :
+                 sub === 'rare' ? RARE_SHOP_DEFS :
+                 sub === 'cats' ? CAT_DEFS : TOY_DEFS;
+
     const totalB = totalBoardBubbles(state);
-    const remainBoard = Math.max(0, MAX_BOARD_BUBBLES - totalB);
     document.getElementById('shop-summary').textContent = '盤面プチ: ' + totalB + ' / ' + MAX_BOARD_BUBBLES;
 
-    const defs = currentShopSub === 'basic' ? BASIC_DEFS :
-                 currentShopSub === 'rare' ? RARE_SHOP_DEFS :
-                 currentShopSub === 'cats' ? CAT_DEFS : TOY_DEFS;
-    const store = currentShopSub === 'basic' ? state.basic :
-                  currentShopSub === 'rare' ? state.rareShop :
-                  currentShopSub === 'cats' ? state.cats : state.toys;
+    if (renderedShopSub !== sub || list.children.length !== defs.length) {
+      renderedShopSub = sub;
+      list.innerHTML = '';
 
-    defs.forEach(def => {
-      const lv = store[def.id] || 0;
-      const max = def.max || 999;
-      let capRemain = Math.max(0, max - lv);
-      if ((currentShopSub === 'basic' && def.id === 'count') || currentShopSub === 'rare') {
-        capRemain = Math.min(capRemain, remainBoard);
-      }
-      const qty = Math.min(buyQty, capRemain);
-      const isMax = qty <= 0;
-      const cost = isMax ? 0 : getItemCost(def.baseCost, def.scale, lv, qty);
-      const canBuy = !isMax && state.coins >= cost;
-      const iconKey = def.icon || def.sprite;
+      defs.forEach(def => {
+        const iconKey = def.icon || def.sprite;
+        const card = document.createElement('div');
+        card.className = 'shop-card';
+        card.innerHTML =
+          '<div class="shop-icon-box"><img src="' + getIconUrl(iconKey) + '" alt=""></div>' +
+          '<div class="shop-info">' +
+            '<div class="shop-head"><span class="shop-name">' + def.name + '</span><span class="shop-lv"></span></div>' +
+            '<div class="shop-desc">' + def.desc + '</div>' +
+          '</div>' +
+          '<button class="buy-btn" type="button">' +
+            '<span class="buy-label"></span>' +
+            '<span class="buy-cost"><img src="' + getIconUrl('coin') + '" alt=""><span class="buy-cost-val"></span></span>' +
+          '</button>';
 
-      const card = document.createElement('div');
-      card.className = 'shop-card' + (canBuy ? ' can-buy' : '');
-      card.innerHTML =
-        '<div class="shop-icon-box"><img src="' + getIconUrl(iconKey) + '" alt=""></div>' +
-        '<div class="shop-info">' +
-          '<div class="shop-head"><span class="shop-name">' + def.name + '</span><span class="shop-lv">Lv.' + lv + '</span></div>' +
-          '<div class="shop-desc">' + def.desc + '</div>' +
-        '</div>' +
-        '<button class="buy-btn ' + (canBuy ? 'ready' : '') + '" type="button">' +
-          '<span>' + (isMax ? 'MAX' : '+' + qty + '購入') + '</span>' +
-          (isMax ? '' : '<span class="buy-cost"><img src="' + getIconUrl('coin') + '" alt="">' + fmt(cost) + '</span>') +
-        '</button>';
-
-      card.querySelector('.buy-btn').addEventListener('click', () => {
-        ensureAudio();
-        if (!canBuy) return;
-        state.coins -= cost;
-        store[def.id] = lv + qty;
-        if (currentShopSub === 'basic' && def.id === 'count') syncBubblesFromState();
-        if (currentShopSub === 'rare') {
-          if (!state.dex.rares[def.id]) {
-            state.dex.rares[def.id] = true;
-            showToast('ずかん登録: ' + BUBBLE_SPECS[def.id].name, def.sprite);
+        card.querySelector('.buy-btn').addEventListener('click', () => {
+          ensureAudio();
+          const m = getShopMeta(sub, def);
+          if (!m.canBuy) return;
+          state.coins -= m.cost;
+          m.store[def.id] = m.lv + m.qty;
+          if (sub === 'basic' && def.id === 'count') syncBubblesFromState();
+          if (sub === 'rare') {
+            if (!state.dex.rares[def.id]) {
+              state.dex.rares[def.id] = true;
+              showToast('ずかん登録: ' + BUBBLE_SPECS[def.id].name, def.sprite);
+            }
+            syncBubblesFromState();
           }
-          syncBubblesFromState();
-        }
-        if (currentShopSub === 'cats') {
-          if (!state.dex.cats[def.id]) {
-            state.dex.cats[def.id] = true;
-            showToast('ずかん登録: ' + def.name, def.sprite);
+          if (sub === 'cats') {
+            if (!state.dex.cats[def.id]) {
+              state.dex.cats[def.id] = true;
+              showToast('ずかん登録: ' + def.name, def.sprite);
+            }
+            syncCatEntities();
           }
-          syncCatEntities();
-        }
-        if (currentShopSub === 'toys') {
-          if (!state.dex.toys[def.id]) {
-            state.dex.toys[def.id] = true;
-            showToast('ずかん登録: ' + def.name, def.sprite);
+          if (sub === 'toys') {
+            if (!state.dex.toys[def.id]) {
+              state.dex.toys[def.id] = true;
+              showToast('ずかん登録: ' + def.name, def.sprite);
+            }
+            syncToyEntities();
           }
-          syncToyEntities();
-        }
-        playChimeSound('buy');
-        updateAllUI();
-        saveGame();
+          playChimeSound('buy');
+          updateAllUI();
+          saveGame();
+        });
+        list.appendChild(card);
       });
-      list.appendChild(card);
+    }
+
+    defs.forEach((def, idx) => {
+      const card = list.children[idx];
+      if (!card) return;
+      const m = getShopMeta(sub, def);
+      card.classList.toggle('can-buy', m.canBuy);
+      card.querySelector('.shop-lv').textContent = 'Lv.' + m.lv;
+      const btn = card.querySelector('.buy-btn');
+      btn.classList.toggle('ready', m.canBuy);
+      btn.querySelector('.buy-label').textContent = m.isMax ? 'MAX' : '+' + m.qty + '購入';
+      const costWrap = btn.querySelector('.buy-cost');
+      costWrap.style.display = m.isMax ? 'none' : 'inline-flex';
+      if (!m.isMax) costWrap.querySelector('.buy-cost-val').textContent = fmt(m.cost);
     });
   }
 
@@ -3182,15 +3276,15 @@
      11. 確実なCanvas自動サイズ同期＆メインループ
   ========================================================= */
   function syncCanvasSizes() {
-    const bw = Math.max(200, Math.floor(boardWrap.clientWidth || 640));
-    const bh = Math.max(200, Math.floor(boardWrap.clientHeight || 480));
+    const bw = Math.max(100, Math.floor(boardWrap.clientWidth || 640));
+    const bh = Math.max(100, Math.floor(boardWrap.clientHeight || 480));
     if (gameCanvas.width !== bw || gameCanvas.height !== bh) {
       gameCanvas.width = bw; gameCanvas.height = bh;
       playW = bw; playH = bh;
     }
     if (treeOverlay.classList.contains('open')) {
-      const tw = Math.max(200, Math.floor(treeWrap.clientWidth || 640));
-      const th = Math.max(200, Math.floor(treeWrap.clientHeight || 480));
+      const tw = Math.max(100, Math.floor(treeWrap.clientWidth || 640));
+      const th = Math.max(100, Math.floor(treeWrap.clientHeight || 480));
       if (treeCanvas.width !== tw || treeCanvas.height !== th) {
         treeCanvas.width = tw; treeCanvas.height = th;
         treeW = tw; treeH = th;
