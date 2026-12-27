@@ -1114,35 +1114,35 @@
   }
 
   const SHOP_BASIC = [
-    { id:'bubbles', name:'プチの個数追加', desc:'通常プチを+1個追加（盤面合計最大500個）。', sprite:'bubble', base:14, grow:1.042, max:499 },
-    { id:'value', name:'プチのかちUP', desc:'弾いたときの基本コインが増える。', sprite:'coin', base:20, grow:1.19, max:120 },
-    { id:'respawn', name:'復活スピードUP', desc:'プチ復活が早くなる（通常最短0.10s）。', sprite:'star', base:45, grow:1.25, max:100 },
-    { id:'rareRate', name:'レアプチ出現率UP', desc:'通常プチが上位レアになりやすくなる。', sprite:'rare_gold', base:90, grow:1.30, max:30 }
+    { id:'bubbles', name:'プチの個数追加', desc:'通常プチを+1個追加（盤面合計最大500個）。', sprite:'bubble', base:14, grow:1.048, max:499 },
+    { id:'value', name:'プチのかちUP', desc:'弾いたときの基本コインが増える。', sprite:'coin', base:24, grow:1.24, max:120 },
+    { id:'respawn', name:'復活スピードUP', desc:'プチ復活が早くなる（通常最短0.10s）。', sprite:'star', base:55, grow:1.28, max:100 },
+    { id:'rareRate', name:'レアプチ出現率UP', desc:'通常プチが上位レアになりやすくなる。', sprite:'rare_gold', base:120, grow:1.35, max:30 }
   ];
   const CAT_DEFS = [
-    { id:'helper', name:'おてつだいみけ', desc:'全みけねこの弾きコイン+8%/匹。肉球マーク役！', sprite:'cat_helper', base:80, grow:1.24, speed:108, rest:1.15, coinM:1.0, max:20 },
-    { id:'santa', name:'サンタみけ', desc:'全おどうぐコイン+5%/匹。バーストも少し貯める', sprite:'cat_santa', base:420, grow:1.26, speed:122, rest:1.05, coinM:1.6, max:20 },
-    { id:'reindeer', name:'トナカイみけ', desc:'周囲も弾く！全みけ＆どうぐ速度+1.5%/匹', sprite:'cat_reindeer', base:2200, grow:1.28, speed:145, rest:0.95, coinM:2.4, max:20 },
-    { id:'gift', name:'プレゼントみけ', desc:'レア率+0.3%&価値+6%/匹。18%で次回レア化', sprite:'cat_gift', base:12000, grow:1.30, speed:132, rest:1.0, coinM:3.5, max:15 },
-    { id:'gold', name:'おうごんまねきみけ', desc:'全コイン+10%&EXP+6%(上限+55%)/匹！30%レア化', sprite:'cat_gold', base:85000, grow:1.33, speed:150, rest:0.9, coinM:5.5, max:15 }
+    { id:'helper', name:'おてつだいみけ', desc:'全みけねこの弾きコイン+8%/匹。肉球マーク役！', sprite:'cat_helper', base:110, grow:1.30, speed:108, rest:1.15, coinM:1.0, max:20 },
+    { id:'santa', name:'サンタみけ', desc:'全おどうぐコイン+5%/匹。バーストも少し貯める', sprite:'cat_santa', base:650, grow:1.32, speed:122, rest:1.05, coinM:1.6, max:20 },
+    { id:'reindeer', name:'トナカイみけ', desc:'周囲も弾く！全みけ＆どうぐ速度+1.5%/匹', sprite:'cat_reindeer', base:3600, grow:1.34, speed:145, rest:0.95, coinM:2.4, max:20 },
+    { id:'gift', name:'プレゼントみけ', desc:'レア率+0.3%&価値+6%/匹。18%で次回レア化', sprite:'cat_gift', base:22000, grow:1.36, speed:132, rest:1.0, coinM:3.5, max:15 },
+    { id:'gold', name:'おうごんまねきみけ', desc:'全コイン+10%&EXP+6%(上限+55%)/匹！30%レア化', sprite:'cat_gold', base:160000, grow:1.40, speed:150, rest:0.9, coinM:5.5, max:15 }
   ];
   const TOY_DEFS = [
-    { id:'yarn', name:'ころころ毛糸玉', desc:'ピンクの毛糸を引き、壁反射のたびに加速＆威力UP！', sprite:'toy_yarn', base:180, grow:1.27, coinM:1.1, cap:3 },
-    { id:'roller', name:'キャンディケイン・ローラー', desc:'縦横レーンを描きながら進み、列上のプチを巻き込む', sprite:'toy_roller', base:900, grow:1.28, coinM:1.5, cap:3 },
-    { id:'snowman', name:'ゆきだるまスタンプ', desc:'ジャンプ急降下！雪の衝撃波リングで広範囲を弾く', sprite:'toy_snowman', base:3800, grow:1.29, coinM:2.0, cap:3 },
-    { id:'bell', name:'ジングルベル', desc:'3重の音波リング＆♪音符で周囲を連鎖弾き', sprite:'toy_bell', base:16000, grow:1.30, coinM:2.7, cap:3 },
-    { id:'sleigh', name:'サンタのそり', desc:'上空を横断しプレゼント弾を投下！着地で爆発', sprite:'toy_sleigh', base:68000, grow:1.31, coinM:3.6, cap:3 },
-    { id:'comet', name:'ながれぼし', desc:'斜め閃光スラッシュ＆星屑トレイル（EXP多め！）', sprite:'toy_comet', base:290000, grow:1.32, coinM:4.8, cap:3 },
-    { id:'wreath', name:'クリスマスリース', desc:'高速∞の字軌道＋緑金オーラで連続弾き', sprite:'toy_wreath', base:1200000, grow:1.33, coinM:6.4, cap:3 },
-    { id:'ginger', name:'ジンジャーブレッドマン', desc:'残像を残しジグザグ体当たりで駆け抜ける', sprite:'toy_ginger', base:5000000, grow:1.34, coinM:8.5, cap:3 },
-    { id:'snowdome', name:'スノードームの吹雪', desc:'回転ブリザード渦をまとい広範囲をまとめて弾く', sprite:'toy_snowdome', base:22000000, grow:1.35, coinM:11.5, cap:3 },
-    { id:'surprise', name:'びっくりプレゼント箱', desc:'爆発後に4方向へ反射ミニ弾を飛ばして追撃！', sprite:'toy_surprise', base:95000000, grow:1.36, coinM:15.5, cap:3 }
+    { id:'yarn', name:'ころころ毛糸玉', desc:'ピンクの毛糸を引き、壁反射のたびに加速＆威力UP！', sprite:'toy_yarn', base:260, grow:1.33, coinM:1.1, cap:3 },
+    { id:'roller', name:'キャンディケイン・ローラー', desc:'縦横レーンを描きながら進み、列上のプチを巻き込む', sprite:'toy_roller', base:1500, grow:1.34, coinM:1.5, cap:3 },
+    { id:'snowman', name:'ゆきだるまスタンプ', desc:'ジャンプ急降下！雪の衝撃波リングで広範囲を弾く', sprite:'toy_snowman', base:7200, grow:1.35, coinM:2.0, cap:3 },
+    { id:'bell', name:'ジングルベル', desc:'3重の音波リング＆♪音符で周囲を連鎖弾き', sprite:'toy_bell', base:32000, grow:1.36, coinM:2.7, cap:3 },
+    { id:'sleigh', name:'サンタのそり', desc:'上空を横断しプレゼント弾を投下！着地で爆発', sprite:'toy_sleigh', base:150000, grow:1.37, coinM:3.6, cap:3 },
+    { id:'comet', name:'ながれぼし', desc:'斜め閃光スラッシュ＆星屑トレイル（EXP多め！）', sprite:'toy_comet', base:680000, grow:1.38, coinM:4.8, cap:3 },
+    { id:'wreath', name:'クリスマスリース', desc:'高速∞の字軌道＋緑金オーラで連続弾き', sprite:'toy_wreath', base:3200000, grow:1.39, coinM:6.4, cap:3 },
+    { id:'ginger', name:'ジンジャーブレッドマン', desc:'残像を残しジグザグ体当たりで駆け抜ける', sprite:'toy_ginger', base:15000000, grow:1.40, coinM:8.5, cap:3 },
+    { id:'snowdome', name:'スノードームの吹雪', desc:'回転ブリザード渦をまとい広範囲をまとめて弾く', sprite:'toy_snowdome', base:72000000, grow:1.41, coinM:11.5, cap:3 },
+    { id:'surprise', name:'びっくりプレゼント箱', desc:'爆発後に4方向へ反射ミニ弾を飛ばして追撃！', sprite:'toy_surprise', base:350000000, grow:1.42, coinM:15.5, cap:3 }
   ];
   const RARE_SHOP_DEFS = [
-    { id:'gold', name:'金プチ（常駐）', desc:'盤面1個を金プチに固定（コイン×5 / EXP×1.6）', sprite:'rare_gold', base:500, grow:1.48, max:35 },
-    { id:'star', name:'星プチ（常駐）', desc:'盤面1個を星プチに固定（コイン×12 / EXP×1.9）', sprite:'rare_star', base:8500, grow:1.52, max:30 },
-    { id:'rainbow', name:'虹プチ（常駐）', desc:'盤面1個を虹プチに固定（コイン×30 / EXP×2.3）', sprite:'rare_rainbow', base:160000, grow:1.56, max:25 },
-    { id:'gift', name:'プレゼントプチ（常駐）', desc:'周囲連鎖！盤面1個を固定（コイン×70 / EXP×2.8）', sprite:'rare_gift', base:3200000, grow:1.62, max:15 }
+    { id:'gold', name:'金プチ（常駐）', desc:'盤面1個を金プチに固定（コイン×5 / EXP×1.6）', sprite:'rare_gold', base:800, grow:1.54, max:35 },
+    { id:'star', name:'星プチ（常駐）', desc:'盤面1個を星プチに固定（コイン×12 / EXP×1.9）', sprite:'rare_star', base:15000, grow:1.58, max:30 },
+    { id:'rainbow', name:'虹プチ（常駐）', desc:'盤面1個を虹プチに固定（コイン×30 / EXP×2.3）', sprite:'rare_rainbow', base:320000, grow:1.62, max:25 },
+    { id:'gift', name:'プレゼントプチ（常駐）', desc:'周囲連鎖！盤面1個を固定（コイン×70 / EXP×2.8）', sprite:'rare_gift', base:6800000, grow:1.68, max:15 }
   ];
   const BUBBLE_KINDS = {
     normal:{ name:'プチプチ', sprite:'bubble', coin:1, exp:1.0 },
@@ -1367,9 +1367,9 @@
     { id:'a_ev1', name:'緊急任務クリア！', desc:'イベント3回クリア', cond:s=>s.stats.eventsDone>=3, b:'全コイン+7%', c:0.07 },
     { id:'a_pr1', name:'はじめての聖夜継承', desc:'転生を1回行う', cond:s=>s.prestige>=1, b:'全コイン+15%', c:0.15 },
     { id:'a_pr3', name:'三度目のクリスマス', desc:'転生を3回行う', cond:s=>s.prestige>=3, b:'全EXP+6%', e:0.06 },
-    { id:'a_h_pop', name:'【極】無限プチプチの境地', desc:'累計500,000回ポップ', hard:true, cond:s=>s.stats.totalPops>=500000, b:'全コイン+20%', c:0.20 },
-    { id:'a_h_pps', name:'【極】音速の聖夜カオス', desc:'秒間ポップ150.0以上', hard:true, cond:s=>s.stats.bestPps>=150, b:'全コイン+20%', c:0.20 },
-    { id:'a_h_coin', name:'【極】星降る夜の一兆長者', desc:'累計1Tコイン', hard:true, cond:s=>s.stats.totalCoins>=1e12, b:'全コイン+25%', c:0.25 },
+    { id:'a_h_pop', name:'【極】無限プチプチの境地', desc:'累計1,000,000回ポップ', hard:true, cond:s=>s.stats.totalPops>=1000000, b:'全コイン+20%', c:0.20 },
+    { id:'a_h_pps', name:'【極】音速の聖夜カオス', desc:'秒間ポップ180.0以上', hard:true, cond:s=>s.stats.bestPps>=180, b:'全コイン+20%', c:0.20 },
+    { id:'a_h_coin', name:'【極】星降る夜の十兆長者', desc:'累計10Tコイン', hard:true, cond:s=>s.stats.totalCoins>=1e13, b:'全コイン+25%', c:0.25 },
     { id:'a_h_tree', name:'【極】満天のイルミネーション', desc:'転生1回以上＆全71スキル解放', hard:true, cond:s=>s.prestige>=1 && countUnlockedNonPrestige(s)>=71, b:'全EXP+10%', e:0.10 },
     { id:'a_h_etern', name:'【極】永遠を巡るサンタみけ', desc:'転生5回・盤面500・全ねこ・全どうぐ', hard:true, cond:s=>s.prestige>=5 && getBubbleCap(s)>=500 && CAT_DEFS.every(d=>(s.cats[d.id]||0)>=1) && TOY_DEFS.every(d=>(s.toys[d.id]||0)>=1), b:'全コイン+30%', c:0.30 }
   ];
@@ -1377,7 +1377,7 @@
   const SAVE_KEY = 'mikeneko_xmas_pop_v3';
   function defaultState() {
     return {
-      coins: 0, exp: 0, expLevel: 0, expNeed: 230, expCoins: 0, stars: 0, prestige: 0,
+      coins: 0, exp: 0, expLevel: 0, expNeed: 360, expCoins: 0, stars: 0, prestige: 0,
       basic: { bubbles:0, value:0, respawn:0, rareRate:0 },
       cats: {}, toys: {}, rareShop: {}, skills: {}, ach: {}, dex: {},
       mr: 1, mrXp: 0, mrNeed: 5, tickets: 0, ticketProg: 0,
@@ -1398,13 +1398,13 @@
   function totalRareShop(s) { return RARE_SHOP_DEFS.reduce((a, d) => a + ((s || state).rareShop[d.id] || 0), 0); }
   function countUnlockedNonPrestige(s) { return TREE_NODES.filter(n => !n.isPrestige && (s || state).skills[n.id]).length; }
   function getExpNeedForLevel(lv, prestigeCount) {
-    let need = 230;
+    let need = 360;
     for (let i = 0; i < lv; i++) {
-      if (i < 35) need *= 1.072;
-      else if (i < 70) need *= 1.046;
-      else need *= 1.032;
+      if (i < 35) need *= 1.095;
+      else if (i < 70) need *= 1.068;
+      else need *= 1.048;
     }
-    return Math.floor(need * Math.pow(1.15, prestigeCount || 0));
+    return Math.floor(need * Math.pow(1.28, prestigeCount || 0));
   }
   function syncDexFromState() {
     CAT_DEFS.forEach(d => { if ((state.cats[d.id] || 0) > 0) state.dex['cat_' + d.id] = true; });
@@ -1459,12 +1459,12 @@
     if (dc.toy) add += 0.20;
     if (dc.myth) add += 0.35;
     let mul = 1 + add;
-    if (state.prestige > 0) mul *= Math.pow(1.45, Math.min(state.prestige, 6));
+    if (state.prestige > 0) mul *= Math.pow(1.32, Math.min(state.prestige, 6));
     if (state.skills.s_1) mul *= 1.6;
     if (state.skills.s_10) mul *= 1.8;
     if (state.skills.s_13) mul *= 2.2;
     if (state.secretCleared) mul *= 1.4;
-    return Math.min(mul, 12000);
+    return Math.min(mul, 4500);
   }
   function getGlobalExpMult() {
     const auraAmp = 1 + (state.skills.t_k11 ? 0.25 : 0) + (state.skills.t_k19 ? 0.25 : 0);
@@ -1485,11 +1485,11 @@
     getActiveSynergies().forEach(sy => add += sy.exp);
     ACH_DEFS.forEach(a => { if (state.ach[a.id] && a.e) add += a.e; });
     let mul = 1 + add;
-    if (state.prestige > 0) mul *= Math.pow(1.16, Math.min(state.prestige, 6));
+    if (state.prestige > 0) mul *= Math.pow(1.11, Math.min(state.prestige, 6));
     if (state.skills.s_2) mul *= 1.25;
     if (state.skills.s_9) mul *= 1.25;
     if (state.skills.s_13) mul *= 1.2;
-    return Math.min(5.0, mul);
+    return Math.min(3.4, mul);
   }
   function getRespawnSec() {
     const base = Math.max(0.10, 2.30 - (state.basic.respawn || 0) * 0.022);
@@ -1874,8 +1874,8 @@
     } else if (isCat) { b.pawTimer = 7.5; }
 
     if (fever.active) {
-      coinBase *= 4.5 + (state.skills.t_f3 ? 0.8 : 0) + (state.skills.s_11 ? 1.5 : 0) + (hasCharm('c_ribbon') ? 0.35 : 0);
-      expBase *= 2.4;
+      coinBase *= 3.0 + (state.skills.t_f3 ? 0.6 : 0) + (state.skills.s_11 ? 1.0 : 0) + (hasCharm('c_ribbon') ? 0.35 : 0);
+      expBase *= 1.7;
     }
 
     const coinGain = Math.max(1, Math.floor(coinBase));
